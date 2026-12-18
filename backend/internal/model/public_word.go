@@ -1,0 +1,24 @@
+package model
+
+type PublicTag struct {
+	Name string `gorm:"column:name" json:"name"`
+}
+
+func (PublicTag) TableName() string {
+	return "public_tags"
+}
+
+type PublicWord struct {
+	ID       string  `gorm:"column:id" json:"id"`
+	Word     string  `gorm:"column:word" json:"word"`
+	Type     *string `gorm:"column:type" json:"type"`
+	Meaning  string  `gorm:"column:meaning" json:"meaning"`
+	V2       *string `gorm:"column:v2" json:"v2"`
+	V3       *string `gorm:"column:v3" json:"v3"`
+	Example  *string `gorm:"column:example" json:"example"`
+	Category string  `gorm:"column:category" json:"category"`
+}
+
+func (PublicWord) TableName() string {
+	return "public_word_bank"
+}

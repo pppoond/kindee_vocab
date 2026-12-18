@@ -1,23 +1,14 @@
-import { createClient } from "@/lib/supabase/server"
+import { serverApi } from "@/lib/api/server"
 import { TicketsClient } from "./TicketsClient"
 
 export const dynamic = "force-dynamic"
 
 export default async function TicketsPage() {
-  const supabase = await createClient()
+  const res = await serverApi.getAdminTickets()
 
-  const { data: tickets, error } = await supabase
-    .from("tickets")
-    .select("id, title, type, description, image_url, status, created_at, user_id")
-    .order("created_at", { ascending: false })
-
-  if (error) {
-    console.error("Error fetching tickets:", error)
+  if (!res.success) {
+    console.error("Error fetching tickets:", res.error)
   }
-
-  // Next.js Server Components cannot easily join auth.users securely from the public schema if we don't have a profiles table.
-  // Wait, `auth.users` is in the auth schema, we can't join it from public schema directly using supabase-js standard select unless we have a view or trigger.
-  // If we just want user_id, that's fine.
 
   return (
     <div className="space-y-6">
@@ -26,7 +17,7 @@ export default async function TicketsPage() {
         <p className="text-muted-foreground">Manage user reports and feedback.</p>
       </div>
       
-      <TicketsClient initialTickets={tickets || []} />
+      <TicketsClient initialTickets={res.data || []} />
     </div>
   )
 }

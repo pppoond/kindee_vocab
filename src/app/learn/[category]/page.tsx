@@ -1,5 +1,5 @@
 import { Metadata } from 'next';
-import { createClient } from '@/lib/supabase/server';
+import { serverApi } from '@/lib/api/server';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { VocabListClient } from './VocabListClient';
@@ -106,10 +106,9 @@ export default async function LearnCategoryPage({
   const resolvedParams = await params;
   const category = resolvedParams.category;
 
-  const supabase = await createClient();
-
-  // Fetch all tags dynamically
-  const { data: tags } = await supabase.from('public_tags').select('name').order('name');
+  // Fetch all tags dynamically from Go API
+  const tagsRes = await serverApi.getPublicTags();
+  const tags = tagsRes.data || [];
 
   const categoryExists = tags?.some((t: any) => t.name.toLowerCase() === category.toLowerCase());
   
@@ -157,41 +156,15 @@ export default async function LearnCategoryPage({
 }
 
 import { unstable_cache } from 'next/cache';
-import { createClient as createSupabaseClient } from '@supabase/supabase-js';
 
 const getCachedVocab = unstable_cache(
   async (category: string) => {
-    // Use standard client without cookies for cached public data
-    const supabase = createSupabaseClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-    );
-    let allWords: any[] = [];
-    let from = 0;
-    const limit = 1000;
-
-    while (true) {
-      const { data, error } = await supabase
-        .from('public_word_bank')
-        .select('*')
-        .eq('category', category)
-        .order('word', { ascending: true })
-        .range(from, from + limit - 1);
-
-      if (error) {
-        console.error("Error fetching public words:", error);
-        break;
-      }
-
-      if (data) {
-        allWords = [...allWords, ...data];
-        if (data.length < limit) break;
-      } else {
-        break;
-      }
-      from += limit;
+    const res = await serverApi.getPublicWords(category);
+    if (!res.success || !res.data) {
+      console.error("Error fetching public words:", res.error);
+      return [];
     }
-    return allWords;
+    return res.data;
   },
   ['vocab-list-cache'],
   { revalidate: 600, tags: ['vocab'] } // 600 seconds = 10 minutes

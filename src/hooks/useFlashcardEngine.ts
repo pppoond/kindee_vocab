@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useCallback, useRef, useEffect, useMemo } from "react"
-import { createClient } from "@/lib/supabase/client"
+import { apiClient } from "@/lib/api/client"
 import { useRouter } from "next/navigation"
 
 export type Vocabulary = {
@@ -40,7 +40,6 @@ export function useFlashcardEngine(onAlert?: (message: string) => void) {
   const wrongAnswersRef = useRef<string[]>([])
 
   const router = useRouter()
-  const supabase = useMemo(() => createClient(), [])
 
   const nextCard = useCallback((currentQueue: Vocabulary[]) => {
     if (currentQueue.length === 0) {
@@ -59,51 +58,45 @@ export function useFlashcardEngine(onAlert?: (message: string) => void) {
   }, [])
 
   const loadGame = useCallback(async () => {
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) {
+    const meRes = await apiClient.getMe()
+    if (!meRes.success || !meRes.data) {
       setLoading(false)
       return
     }
 
-    const { data, error } = await supabase
-      .from("vocabularies")
-      .select("id, word, meaning, type")
+    const res = await apiClient.getAllVocabularies()
 
-    if (error || !data || data.length === 0) {
+    if (!res.success || !res.data || res.data.length === 0) {
       setLoading(false)
-      if (!error && data?.length === 0) {
+      if (res.success && res.data?.length === 0) {
         if (onAlert) onAlert("You need at least some words to play! Add them in the dashboard.")
         router.push("/dashboard")
       }
       return
     }
 
-    setVocabularies(data)
+    setVocabularies(res.data)
     setLoading(false)
-  }, [supabase, router])
+  }, [router])
 
   const saveSession = useCallback(async (correct: number, wrong: number, wrongWords: string[] = []) => {
     if (isSavedRef.current) return
     isSavedRef.current = true
 
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return
-
-    const { error } = await supabase.from("game_sessions").insert([{
-      user_id: user.id,
+    const res = await apiClient.createGameSession({
       mode: "flashcard",
       level: 1,
       result: "finished",
       correct_count: correct,
       wrong_count: wrong,
       wrong_words: wrongWords,
-    }])
+    })
 
-    if (error) {
-      console.error("Error saving session:", error)
+    if (!res.success) {
+      console.error("Error saving session:", res.error)
       if (onAlert) onAlert("Failed to save session statistics.")
     }
-  }, [supabase])
+  }, [])
 
   const startGame = useCallback((mode: FlashcardSubMode, duration?: number) => {
     setSubMode(mode)

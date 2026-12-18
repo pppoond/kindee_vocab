@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { createClient } from "@/lib/supabase/client"
+import { apiClient } from "@/lib/api/client"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -68,20 +68,13 @@ export function BlogAnnouncements({ className = "" }: { className?: string }) {
   const [blogs, setBlogs] = useState<BlogItem[]>([])
   const [loading, setLoading] = useState(true)
   const [selectedBlog, setSelectedBlog] = useState<BlogItem | null>(null)
-  const supabase = createClient()
 
   useEffect(() => {
     async function fetchBlogs() {
       try {
-        const { data, error } = await supabase
-          .from("blogs")
-          .select("*")
-          .eq("is_published", true)
-          .order("is_pinned", { ascending: false })
-          .order("published_at", { ascending: false })
-
-        if (!error && data) {
-          setBlogs(data)
+        const res = await apiClient.getPublishedBlogs()
+        if (res.success && res.data) {
+          setBlogs(res.data)
         }
       } catch (err) {
         console.error("Error loading blog announcements:", err)
@@ -91,7 +84,7 @@ export function BlogAnnouncements({ className = "" }: { className?: string }) {
     }
 
     fetchBlogs()
-  }, [supabase])
+  }, [])
 
   if (loading || blogs.length === 0) return null
 

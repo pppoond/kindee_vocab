@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { createClient } from "@/lib/supabase/client"
+import { apiClient } from "@/lib/api/client"
 import Link from "next/link"
 import { Menu, Home, LifeBuoy, X, LayoutDashboard, Heart } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -29,18 +29,9 @@ export function NavigationMenu() {
   
   useEffect(() => {
     const checkAdmin = async () => {
-      const supabase = createClient()
-      const { data: { user } } = await supabase.auth.getUser()
-      if (user) {
-        const { data } = await supabase
-          .from("user_settings")
-          .select("role")
-          .eq("user_id", user.id)
-          .single()
-        
-        if (data?.role === 'admin') {
-          setIsAdmin(true)
-        }
+      const res = await apiClient.getMe()
+      if (res.success && res.data?.role === 'admin') {
+        setIsAdmin(true)
       }
     }
     checkAdmin()

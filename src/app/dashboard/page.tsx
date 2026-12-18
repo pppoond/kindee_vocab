@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState, useCallback, useRef } from "react"
-import { createClient } from "@/lib/supabase/client"
+import { apiClient } from "@/lib/api/client"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -110,11 +110,10 @@ export default function Dashboard() {
       fetchVocabularies(1, searchQuery, filterType, filterMemorized, sortOrder),
       fetchDailyStats(),
     ])
-    const { data: tags } = await supabase.from('public_tags').select('name').order('name')
-    if (tags) setPublicTags(tags)
+    const tagsRes = await apiClient.getPublicTags()
+    if (tagsRes.success && tagsRes.data) setPublicTags(tagsRes.data)
   }
   
-  const supabase = createClient()
   const router = useRouter()
   const { showAlert, showConfirm } = useAlert()
 
@@ -126,47 +125,23 @@ export default function Dashboard() {
     sort = sortOrder
   ) => {
     setLoading(true)
-    const from = (page - 1) * PAGE_SIZE
-    const to = from + PAGE_SIZE - 1
+    const res = await apiClient.getVocabularies({
+      page,
+      page_size: PAGE_SIZE,
+      search: search.trim(),
+      type,
+      memorized,
+      sort,
+    })
 
-    let query = supabase
-      .from("vocabularies")
-      .select("id, word, type, meaning, v2, v3, example, memorized, created_at", { count: "exact" })
-
-    // Sorting options
-    if (sort === "a-z") {
-      query = query.order("word", { ascending: true })
-    } else if (sort === "z-a") {
-      query = query.order("word", { ascending: false })
-    } else if (sort === "oldest") {
-      query = query.order("created_at", { ascending: true })
+    if (!res.success) {
+      console.error(res.error)
     } else {
-      // Default: "newest"
-      query = query.order("created_at", { ascending: false })
-    }
-
-    if (search.trim()) {
-      query = query.or(`word.ilike.%${search.trim()}%,meaning.ilike.%${search.trim()}%`)
-    }
-    if (type !== "all") {
-      query = query.eq("type", type)
-    }
-    if (memorized === "yes") {
-      query = query.eq("memorized", true)
-    } else if (memorized === "no") {
-      query = query.eq("memorized", false)
-    }
-
-    const { data, error, count } = await query.range(from, to)
-    
-    if (error) {
-      console.error(error)
-    } else {
-      setVocabularies(data || [])
-      if (count !== null) setTotalCount(count)
+      setVocabularies(res.data || [])
+      if (typeof res.meta?.total === "number") setTotalCount(res.meta.total)
     }
     setLoading(false)
-  }, [supabase, searchQuery, filterType, filterMemorized, sortOrder])
+  }, [searchQuery, filterType, filterMemorized, sortOrder])
 
   const speakWord = (word: string) => {
     if ('speechSynthesis' in window) {
@@ -217,16 +192,7 @@ export default function Dashboard() {
 
     if (user?.id) {
       try {
-        await supabase
-          .from("user_settings")
-          .upsert(
-            { 
-              user_id: user.id, 
-              word_sort_order: value,
-              updated_at: new Date().toISOString()
-            }, 
-            { onConflict: "user_id" }
-          )
+        await apiClient.updateSortOrder(value)
       } catch (err) {
         console.warn("Could not save sort order to user_settings:", err)
       }
@@ -239,64 +205,40 @@ export default function Dashboard() {
     const today = new Date()
     today.setHours(0, 0, 0, 0)
     
-    const { data, error } = await supabase
-      .from("game_sessions")
-      .select("level, correct_count, wrong_count")
-      .gte("played_at", today.toISOString())
-    
-    if (!error && data) {
-      const stats: DailyStats = {
-        gamesPlayed: data.length,
-        bestLevel: data.length > 0 ? Math.max(...data.map(s => s.level)) : 0,
-        correctCount: data.reduce((sum, s) => sum + s.correct_count, 0),
-        wrongCount: data.reduce((sum, s) => sum + s.wrong_count, 0),
-      }
-      setDailyStats(stats)
+    const res = await apiClient.getDailyStats(today.toISOString())
+    if (res.success && res.data) {
+      setDailyStats(res.data)
     }
-  }, [supabase])
+  }, [])
 
   useEffect(() => {
     const getUser = async () => {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) {
+      const meRes = await apiClient.getMe()
+      if (!meRes.success || !meRes.data) {
         router.push("/login")
         return
       }
-      setUser(user)
-      
-      let effectiveSort = sortOrder
-      try {
-        const { data: userSettings } = await supabase
-          .from("user_settings")
-          .select("role, word_sort_order")
-          .eq("user_id", user.id)
-          .maybeSingle()
+      const me = meRes.data
+      setUser(me)
+      if (me.role === "admin") setIsAdmin(true)
 
-        if (userSettings?.role === 'admin') setIsAdmin(true)
-        if (userSettings?.word_sort_order && ["a-z", "z-a", "newest", "oldest"].includes(userSettings.word_sort_order)) {
-          effectiveSort = userSettings.word_sort_order
-          setSortOrder(effectiveSort)
-          if (typeof window !== "undefined") {
-            localStorage.setItem("kindee_word_sort_order", effectiveSort)
-          }
+      let effectiveSort = sortOrder
+      if (me.word_sort_order && ["a-z", "z-a", "newest", "oldest"].includes(me.word_sort_order)) {
+        effectiveSort = me.word_sort_order
+        setSortOrder(effectiveSort)
+        if (typeof window !== "undefined") {
+          localStorage.setItem("kindee_word_sort_order", effectiveSort)
         }
-      } catch (err) {
-        const { data: userSettings } = await supabase
-          .from("user_settings")
-          .select("role")
-          .eq("user_id", user.id)
-          .maybeSingle()
-        if (userSettings?.role === 'admin') setIsAdmin(true)
       }
       
       fetchVocabularies(currentPage, searchQuery, filterType, filterMemorized, effectiveSort)
       fetchDailyStats()
 
-      const { data: tags } = await supabase.from('public_tags').select('name').order('name')
-      if (tags) setPublicTags(tags)
+      const tagsRes = await apiClient.getPublicTags()
+      if (tagsRes.success && tagsRes.data) setPublicTags(tagsRes.data)
     }
     getUser()
-  }, [currentPage, fetchVocabularies, fetchDailyStats, router, supabase])
+  }, [currentPage, fetchVocabularies, fetchDailyStats, router])
 
   const handleOpenAdd = () => {
     setEditingWord(null)
@@ -323,30 +265,18 @@ export default function Dashboard() {
 
     try {
       if (editingWord) {
-        const { error } = await supabase
-          .from("vocabularies")
-          .update({ 
-            word: formData.word, 
-            type: formData.type, 
-            meaning: formData.meaning, 
-            v2: formData.v2,
-            v3: formData.v3,
-            example: formData.example 
-          })
-          .eq("id", editingWord.id)
-        
-        if (error) throw error
+        const res = await apiClient.updateVocabulary(editingWord.id, {
+          word: formData.word,
+          type: formData.type,
+          meaning: formData.meaning,
+          v2: formData.v2,
+          v3: formData.v3,
+          example: formData.example,
+        })
+        if (!res.success) throw new Error(res.error || "Update failed")
       } else {
-        const { error } = await supabase
-          .from("vocabularies")
-          .insert([
-            { 
-              ...formData,
-              user_id: user.id 
-            }
-          ])
-        
-        if (error) throw error
+        const res = await apiClient.createVocabulary(formData)
+        if (!res.success) throw new Error(res.error || "Create failed")
       }
       
       setOpen(false)
@@ -359,12 +289,8 @@ export default function Dashboard() {
   }
 
   const toggleMemorized = async (id: string, current: boolean) => {
-    const { error } = await supabase
-      .from("vocabularies")
-      .update({ memorized: !current })
-      .eq("id", id)
-    
-    if (!error) {
+    const res = await apiClient.updateVocabularyMemorized(id, !current)
+    if (res.success) {
       setVocabularies(vocabularies.map(v => v.id === id ? { ...v, memorized: !current } : v))
     }
   }
@@ -372,18 +298,14 @@ export default function Dashboard() {
   const deleteWord = async (id: string) => {
     const confirmed = await showConfirm("Are you sure you want to delete this word?")
     if (!confirmed) return
-    const { error } = await supabase
-      .from("vocabularies")
-      .delete()
-      .eq("id", id)
-    
-    if (!error) {
+    const res = await apiClient.deleteVocabulary(id)
+    if (res.success) {
       fetchVocabularies(currentPage)
     }
   }
 
   const handleLogout = async () => {
-    await supabase.auth.signOut()
+    await apiClient.logout()
     router.push("/login")
   }
 

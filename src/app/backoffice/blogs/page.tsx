@@ -1,18 +1,13 @@
-import { createClient } from "@/lib/supabase/server"
+import { serverApi } from "@/lib/api/server"
 import { BlogsClient } from "./BlogsClient"
 
 export const dynamic = "force-dynamic"
 
 export default async function BlogsPage() {
-  const supabase = await createClient()
+  const res = await serverApi.getAdminBlogs()
 
-  const { data: blogs, error } = await supabase
-    .from("blogs")
-    .select("*")
-    .order("created_at", { ascending: false })
-
-  if (error) {
-    console.error("Error fetching blogs:", error)
+  if (!res.success) {
+    console.error("Error fetching blogs:", res.error)
   }
 
   return (
@@ -22,7 +17,7 @@ export default async function BlogsPage() {
         <p className="text-muted-foreground">สร้างและจัดการบล็อก/ข่าวสารแจ้งเตือนสำหรับแสดงผลแก่ User บนหน้า Dashboard</p>
       </div>
       
-      <BlogsClient initialBlogs={blogs || []} />
+      <BlogsClient initialBlogs={res.data || []} />
     </div>
   )
 }

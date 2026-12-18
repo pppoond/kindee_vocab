@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useCallback, useRef, useEffect, useMemo } from "react"
-import { createClient } from "@/lib/supabase/client"
+import { apiClient } from "@/lib/api/client"
 import { 
   ASSETS, 
   HEROES, 
@@ -75,7 +75,6 @@ export function useGameEngine(mode: GameMode, onAlert?: (message: string) => voi
   const sessionDataRef = useRef({ level: 1, correct: 0, wrong: 0, wrongWords: [] as any[], result: "playing" as "won" | "lost" | "finished" | "playing" })
 
   const router = useRouter()
-  const supabase = useMemo(() => createClient(), [])
 
   const setHeroId = useCallback((id: string) => {
     if (HEROES[id]) {
@@ -107,76 +106,58 @@ export function useGameEngine(mode: GameMode, onAlert?: (message: string) => voi
   }, [])
 
   const saveSession = useCallback(async (result: "won" | "lost" | "finished" | "playing", finalLevel: number, correct: number, wrong: number, wrongWords: any[] = []) => {
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return
-
     console.log("Saving session (Batched):", { result, finalLevel, correct, wrong, wrongWords, sessionId: sessionIdRef.current })
     
     if (sessionIdRef.current) {
-      const { error } = await supabase.from("game_sessions").update({
+      const res = await apiClient.updateGameSession(sessionIdRef.current, {
         level: finalLevel,
         result,
         correct_count: correct,
         wrong_count: wrong,
         wrong_words: wrongWords,
-      }).eq("id", sessionIdRef.current)
+      })
 
-      if (error) {
-        console.error("Error updating session:", error)
-        if (onAlert) onAlert("Failed to update session statistics.")
+      if (!res.success) {
+        console.error("Error updating session:", res.error)
       }
     } else {
-      const { data, error } = await supabase.from("game_sessions").insert([{
-        user_id: user.id,
+      const res = await apiClient.createGameSession({
         mode,
         level: finalLevel,
         result,
         correct_count: correct,
         wrong_count: wrong,
         wrong_words: wrongWords,
-      }]).select().single()
+      })
 
-      if (data) {
-        sessionIdRef.current = data.id
-      }
-      if (error) {
-        console.error("Error saving session:", error)
-        if (onAlert) onAlert("Failed to save session statistics.")
+      if (res.success && res.data?.id) {
+        sessionIdRef.current = res.data.id
+      } else if (!res.success) {
+        console.error("Error saving session:", res.error)
       }
     }
-  }, [supabase, mode, onAlert])
+  }, [mode, onAlert])
 
   const loadGame = useCallback(async () => {
-    const { data: { user } } = await supabase.auth.getUser()
+    const meRes = await apiClient.getMe()
+    const user = meRes.success ? meRes.data : null
     
-    let data;
-    let error;
+    let data: any[] | undefined
+    let error: string | undefined
 
     if (mode === "oxford3000") {
-      const res = await supabase
-        .from("public_word_bank")
-        .select("id, word, meaning, type")
-        .eq("category", "oxford3000")
-        .limit(1000)
+      const res = await apiClient.getPublicWords({ category: "oxford3000", limit: 1000 })
       data = res.data
       error = res.error
     } else {
       if (!user) {
-        const res = await supabase
-          .from("public_word_bank")
-          .select("id, word, meaning, type")
-          .limit(200)
+        const res = await apiClient.getPublicWords({ limit: 200 })
         data = res.data
         error = res.error
       } else {
-        const query = supabase
-          .from("vocabularies")
-          .select("id, word, meaning, type")
-
-        if (mode === "normal") {
-          query.eq("memorized", false)
-        }
-        const res = await query
+        const res = await apiClient.getAllVocabularies({
+          memorized: mode === "normal" ? "no" : "all",
+        })
         data = res.data
         error = res.error
       }
@@ -202,7 +183,7 @@ export function useGameEngine(mode: GameMode, onAlert?: (message: string) => voi
     
     // Insert initial session immediately on game start
     saveSession("playing", 1, 0, 0, [])
-  }, [supabase, router, mode, setupTurn, saveSession, onAlert])
+  }, [router, mode, setupTurn, saveSession, onAlert])
 
   const startNextLevel = useCallback((vocabList: Vocabulary[]) => {
     levelCorrectCountRef.current = 0

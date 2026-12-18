@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect, useMemo } from 'react'
-import { createClient } from '@/lib/supabase/client'
+import { apiClient } from '@/lib/api/client'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -53,23 +53,18 @@ export function VocabListClient({ words, category }: Props) {
   const [page, setPage] = useState(1)
   const ITEMS_PER_PAGE = 50
 
-  const supabase = createClient()
   const { showAlert } = useAlert()
 
   useEffect(() => {
     const checkUser = async () => {
-      const { data: { session } } = await supabase.auth.getSession()
-      if (session?.user) {
-        setUserId(session.user.id)
-        
+      const meRes = await apiClient.getMe()
+      if (meRes.success && meRes.data) {
+        setUserId(meRes.data.id)
+
         // Fetch existing user vocabularies
-        const { data: userVocab } = await supabase
-          .from('vocabularies')
-          .select('word')
-          .eq('user_id', session.user.id)
-          
-        if (userVocab) {
-          setAddedWords(new Set(userVocab.map((v: any) => v.word.toLowerCase())))
+        const vocabRes = await apiClient.getAllVocabularies()
+        if (vocabRes.success && vocabRes.data) {
+          setAddedWords(new Set(vocabRes.data.map((v: any) => v.word.toLowerCase())))
         }
       }
     }
@@ -131,20 +126,17 @@ export function VocabListClient({ words, category }: Props) {
     setAddingIds(prev => new Set(prev).add(word.id))
 
     try {
-      const { error } = await supabase
-        .from('vocabularies')
-        .insert({
-          user_id: userId,
-          word: word.word,
-          type: word.type || '',
-          meaning: word.meaning,
-          v2: word.v2 || '',
-          v3: word.v3 || '',
-          example: word.example || '',
-        })
+      const res = await apiClient.createVocabulary({
+        word: word.word,
+        type: word.type || '',
+        meaning: word.meaning,
+        v2: word.v2 || '',
+        v3: word.v3 || '',
+        example: word.example || '',
+      })
 
-      if (error) {
-        console.error('Error adding word:', error)
+      if (!res.success) {
+        console.error('Error adding word:', res.error)
         showAlert('เกิดข้อผิดพลาดในการเพิ่มคำศัพท์', { type: 'error' })
       } else {
         setAddedWords(prev => new Set(prev).add(word.word.toLowerCase()))

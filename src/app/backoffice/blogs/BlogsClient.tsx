@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { createClient } from "@/lib/supabase/client"
+import { apiClient } from "@/lib/api/client"
 import { BlogItem } from "@/components/blog-announcements"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -71,7 +71,6 @@ export function BlogsClient({ initialBlogs }: { initialBlogs: BlogItem[] }) {
   const [previewBlog, setPreviewBlog] = useState<BlogItem | null>(null)
 
   const { showAlert, showConfirm } = useAlert()
-  const supabase = createClient()
 
   const [uploadingImage, setUploadingImage] = useState(false)
 
@@ -113,25 +112,12 @@ export function BlogsClient({ initialBlogs }: { initialBlogs: BlogItem[] }) {
 
     setUploadingImage(true)
     try {
-      const fileExt = file.name.split('.').pop()
-      const fileName = `blogs/${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${fileExt}`
+      const res = await apiClient.uploadImage(file, "blogs")
+      if (!res.success || !res.data?.url) {
+        throw new Error(res.error || "เกิดข้อผิดพลาดในการอัปโหลดรูปภาพ")
+      }
 
-      const { data: uploadData, error: uploadError } = await supabase
-        .storage
-        .from('kindee-vocab')
-        .upload(fileName, file, {
-          cacheControl: '3600',
-          upsert: false
-        })
-
-      if (uploadError) throw uploadError
-
-      const { data: { publicUrl } } = supabase
-        .storage
-        .from('kindee-vocab')
-        .getPublicUrl(fileName)
-
-      setFormData(prev => ({ ...prev, cover_image_url: publicUrl }))
+      setFormData(prev => ({ ...prev, cover_image_url: res.data!.url }))
       showAlert("อัปโหลดรูปภาพสำเร็จ!", { type: "success" })
     } catch (error: any) {
       console.error("Error uploading image:", error)
@@ -183,25 +169,14 @@ export function BlogsClient({ initialBlogs }: { initialBlogs: BlogItem[] }) {
       }
 
       if (editingBlog) {
-        const { data, error } = await supabase
-          .from("blogs")
-          .update(payload)
-          .eq("id", editingBlog.id)
-          .select()
-          .single()
-
-        if (error) throw error
-        setBlogs(blogs.map((b) => (b.id === editingBlog.id ? data : b)))
+        const res = await apiClient.updateBlog(editingBlog.id, payload)
+        if (!res.success || !res.data) throw new Error(res.error || "Update failed")
+        setBlogs(blogs.map((b) => (b.id === editingBlog.id ? res.data : b)))
         showAlert("อัปเดตบล็อก/ข่าวสารเรียบร้อยแล้ว", { type: "success" })
       } else {
-        const { data, error } = await supabase
-          .from("blogs")
-          .insert([{ ...payload, published_at: new Date().toISOString() }])
-          .select()
-          .single()
-
-        if (error) throw error
-        setBlogs([data, ...blogs])
+        const res = await apiClient.createBlog(payload)
+        if (!res.success || !res.data) throw new Error(res.error || "Create failed")
+        setBlogs([res.data, ...blogs])
         showAlert("สร้างบล็อก/ข่าวสารใหม่เรียบร้อยแล้ว", { type: "success" })
       }
 
@@ -218,12 +193,8 @@ export function BlogsClient({ initialBlogs }: { initialBlogs: BlogItem[] }) {
   const handleTogglePublish = async (blog: BlogItem) => {
     try {
       const newStatus = !blog.is_published
-      const { error } = await supabase
-        .from("blogs")
-        .update({ is_published: newStatus, updated_at: new Date().toISOString() })
-        .eq("id", blog.id)
-
-      if (error) throw error
+      const res = await apiClient.updateBlog(blog.id, { is_published: newStatus })
+      if (!res.success) throw new Error(res.error)
 
       setBlogs(blogs.map((b) => (b.id === blog.id ? { ...b, is_published: newStatus } : b)))
       showAlert(
@@ -239,12 +210,8 @@ export function BlogsClient({ initialBlogs }: { initialBlogs: BlogItem[] }) {
   const handleTogglePin = async (blog: BlogItem) => {
     try {
       const newPin = !blog.is_pinned
-      const { error } = await supabase
-        .from("blogs")
-        .update({ is_pinned: newPin, updated_at: new Date().toISOString() })
-        .eq("id", blog.id)
-
-      if (error) throw error
+      const res = await apiClient.updateBlog(blog.id, { is_pinned: newPin })
+      if (!res.success) throw new Error(res.error)
 
       setBlogs(blogs.map((b) => (b.id === blog.id ? { ...b, is_pinned: newPin } : b)))
       showAlert(
@@ -266,8 +233,8 @@ export function BlogsClient({ initialBlogs }: { initialBlogs: BlogItem[] }) {
     if (!confirmed) return
 
     try {
-      const { error } = await supabase.from("blogs").delete().eq("id", blog.id)
-      if (error) throw error
+      const res = await apiClient.deleteBlog(blog.id)
+      if (!res.success) throw new Error(res.error)
 
       setBlogs(blogs.filter((b) => b.id !== blog.id))
       showAlert("ลบข่าวสารเรียบร้อยแล้ว", { type: "success" })

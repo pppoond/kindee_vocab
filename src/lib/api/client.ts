@@ -1,0 +1,265 @@
+const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api/v1"
+
+export type APIEnvelope<T> = {
+  success: boolean
+  data?: T
+  error?: string
+  meta?: {
+    total?: number
+    page?: number
+    page_size?: number
+  }
+}
+
+export type AuthUser = {
+  id: string
+  email: string
+  role: string
+  word_sort_order: string
+}
+
+async function request<T>(
+  path: string,
+  options: RequestInit = {}
+): Promise<APIEnvelope<T>> {
+  const isFormData =
+    typeof FormData !== "undefined" && options.body instanceof FormData
+
+  const headers: Record<string, string> = {
+    ...(isFormData ? {} : { "Content-Type": "application/json" }),
+    ...(options.headers as Record<string, string>),
+  }
+
+  const res = await fetch(`${API_BASE_URL}${path}`, {
+    ...options,
+    headers,
+    credentials: "include",
+  })
+
+  const json: APIEnvelope<T> = await res.json().catch(() => ({
+    success: false,
+    error: `HTTP ${res.status}`,
+  }))
+
+  if (!res.ok || !json.success) {
+    return {
+      success: false,
+      error: json.error || `Request failed with status ${res.status}`,
+    }
+  }
+
+  return json
+}
+
+export const apiClient = {
+  baseURL: API_BASE_URL,
+
+  // Auth
+  login: (email: string, password: string) =>
+    request<{ user: AuthUser; access_token: string }>("/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    }),
+
+  register: (email: string, password: string) =>
+    request<{ user: AuthUser }>("/auth/register", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    }),
+
+  logout: () =>
+    request<{ logged_out: boolean }>("/auth/logout", {
+      method: "POST",
+    }),
+
+  forgotPassword: (email: string, redirectTo: string) =>
+    request<{ sent: boolean }>("/auth/forgot-password", {
+      method: "POST",
+      body: JSON.stringify({ email, redirect_to: redirectTo }),
+    }),
+
+  updatePassword: (password: string, accessToken?: string) =>
+    request<{ updated: boolean }>("/auth/password", {
+      method: "PUT",
+      body: JSON.stringify({ password, access_token: accessToken }),
+    }),
+
+  getMe: () => request<AuthUser>("/auth/me"),
+
+  // Vocabularies
+  getVocabularies: (params: {
+    page?: number
+    page_size?: number
+    search?: string
+    type?: string
+    memorized?: string
+    sort?: string
+  }) => {
+    const qs = new URLSearchParams()
+    if (params.page) qs.set("page", String(params.page))
+    if (params.page_size) qs.set("page_size", String(params.page_size))
+    if (params.search) qs.set("search", params.search)
+    if (params.type) qs.set("type", params.type)
+    if (params.memorized) qs.set("memorized", params.memorized)
+    if (params.sort) qs.set("sort", params.sort)
+    return request<any[]>(`/vocabularies?${qs.toString()}`)
+  },
+
+  getAllVocabularies: (params?: {
+    search?: string
+    type?: string
+    memorized?: string
+    sort?: string
+    has_v2_v3?: boolean
+  }) => {
+    const qs = new URLSearchParams()
+    if (params?.search) qs.set("search", params.search)
+    if (params?.type) qs.set("type", params.type)
+    if (params?.memorized) qs.set("memorized", params.memorized)
+    if (params?.sort) qs.set("sort", params.sort)
+    if (params?.has_v2_v3) qs.set("has_v2_v3", "true")
+    const query = qs.toString()
+    return request<any[]>(`/vocabularies/all${query ? `?${query}` : ""}`)
+  },
+
+  createVocabulary: (payload: {
+    word: string
+    type?: string
+    meaning: string
+    v2?: string
+    v3?: string
+    example?: string
+  }) =>
+    request<any>("/vocabularies", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  updateVocabulary: (
+    id: string,
+    payload: {
+      word: string
+      type?: string
+      meaning: string
+      v2?: string
+      v3?: string
+      example?: string
+    }
+  ) =>
+    request<any>(`/vocabularies/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
+
+  updateVocabularyMemorized: (id: string, memorized: boolean) =>
+    request<{ id: string; memorized: boolean }>(`/vocabularies/${id}/memorized`, {
+      method: "PATCH",
+      body: JSON.stringify({ memorized }),
+    }),
+
+  deleteVocabulary: (id: string) =>
+    request<{ deleted: boolean }>(`/vocabularies/${id}`, {
+      method: "DELETE",
+    }),
+
+  // Game Sessions
+  getDailyStats: (sinceISO: string) =>
+    request<{
+      gamesPlayed: number
+      bestLevel: number
+      correctCount: number
+      wrongCount: number
+    }>(`/game-sessions/daily-stats?since=${encodeURIComponent(sinceISO)}`),
+
+  createGameSession: (payload: {
+    mode: string
+    level: number
+    result: string
+    correct_count: number
+    wrong_count: number
+    wrong_words: any[]
+  }) =>
+    request<any>("/game-sessions", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  updateGameSession: (
+    id: string,
+    payload: {
+      level: number
+      result: string
+      correct_count: number
+      wrong_count: number
+      wrong_words: any[]
+    }
+  ) =>
+    request<{ updated: boolean }>(`/game-sessions/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
+
+  // User Settings
+  getUserSettings: () =>
+    request<{ role: string; word_sort_order: string }>("/user-settings"),
+
+  updateSortOrder: (wordSortOrder: string) =>
+    request<{ word_sort_order: string }>("/user-settings", {
+      method: "PUT",
+      body: JSON.stringify({ word_sort_order: wordSortOrder }),
+    }),
+
+  // Public Word Bank & Tags
+  getPublicTags: () => request<{ name: string }[]>("/public/tags"),
+
+  getPublicWords: (params?: {
+    category?: string
+    has_v2_v3?: boolean
+    limit?: number
+  }) => {
+    const qs = new URLSearchParams()
+    if (params?.category) qs.set("category", params.category)
+    if (params?.has_v2_v3) qs.set("has_v2_v3", "true")
+    if (params?.limit) qs.set("limit", String(params.limit))
+    const query = qs.toString()
+    return request<any[]>(`/public/words${query ? `?${query}` : ""}`)
+  },
+
+  // Blogs
+  getPublishedBlogs: () => request<any[]>("/blogs"),
+
+  createBlog: (payload: any) =>
+    request<any>("/admin/blogs", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  updateBlog: (id: string, payload: any) =>
+    request<any>(`/admin/blogs/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
+
+  deleteBlog: (id: string) =>
+    request<{ deleted: boolean }>(`/admin/blogs/${id}`, {
+      method: "DELETE",
+    }),
+
+  // Banners & System Settings
+  getBanners: (position: string) =>
+    request<any[]>(`/banners?position=${encodeURIComponent(position)}`),
+
+  getSystemSettings: () => request<Record<string, string>>("/system-settings"),
+
+  // Upload
+  uploadImage: (file: File, folder: "blogs" | "tickets" = "blogs") => {
+    const fd = new FormData()
+    fd.append("file", file)
+    fd.append("folder", folder)
+    return request<{ url: string }>("/upload", {
+      method: "POST",
+      body: fd,
+    })
+  },
+}

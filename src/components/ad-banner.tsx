@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { createClient } from "@/lib/supabase/client"
+import { apiClient } from "@/lib/api/client"
 import { getCachedBanners, setCachedBanners, CachedBanner } from "@/lib/ad-cache"
 
 interface AdBannerProps {
@@ -10,7 +10,6 @@ interface AdBannerProps {
 export function AdBanner({ position, className = "" }: AdBannerProps) {
   const [banners, setBanners] = useState<CachedBanner[]>([])
   const [loading, setLoading] = useState(true)
-  const supabase = createClient()
 
   useEffect(() => {
     async function fetchBanners() {
@@ -26,27 +25,22 @@ export function AdBanner({ position, className = "" }: AdBannerProps) {
         console.error("Cache read failed, falling back to Supabase:", cacheError)
       }
 
-      // 2. If not in cache, expired, or error, fetch from Supabase
+      // 2. If not in cache, expired, or error, fetch from Go API
       try {
-        const { data, error } = await supabase
-          .from("banners")
-          .select("id, title, image_url, link_url, position, is_active")
-          .eq("position", position)
-          .eq("is_active", true)
-        
-        if (!error && data) {
-          setBanners(data)
+        const res = await apiClient.getBanners(position)
+        if (res.success && res.data) {
+          setBanners(res.data)
           // 3. Save to Cache for next time (ignore errors here)
-          setCachedBanners(position, data).catch(() => {})
+          setCachedBanners(position, res.data).catch(() => {})
         }
-      } catch (supabaseError) {
-        console.error("Supabase fetch failed:", supabaseError)
+      } catch (apiError) {
+        console.error("Banner fetch failed:", apiError)
       }
       setLoading(false)
     }
 
     fetchBanners()
-  }, [position, supabase])
+  }, [position])
 
   if (loading || banners.length === 0) return null
 

@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState, useCallback } from "react"
-import { createClient } from "@/lib/supabase/client"
+import { apiClient } from "@/lib/api/client"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -26,26 +26,19 @@ export default function Verb3Page() {
   const [verbs, setVerbs] = useState<Vocabulary[]>([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState("")
-  const supabase = createClient()
 
   const fetchVerbs = useCallback(async (search = "") => {
     setLoading(true)
-    let query = supabase
-      .from("vocabularies")
-      .select("*")
-      .eq("type", "Verb")
-      .order("word", { ascending: true })
-
-    if (search.trim()) {
-      query = query.or(`word.ilike.%${search.trim()}%,meaning.ilike.%${search.trim()}%`)
-    }
-
-    const { data, error } = await query
-    if (!error && data) {
-      setVerbs(data)
+    const res = await apiClient.getAllVocabularies({
+      type: "Verb",
+      sort: "a-z",
+      search: search.trim(),
+    })
+    if (res.success && res.data) {
+      setVerbs(res.data)
     }
     setLoading(false)
-  }, [supabase])
+  }, [])
 
   useEffect(() => {
     fetchVerbs()

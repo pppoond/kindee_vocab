@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState, useCallback, useRef, useMemo } from "react"
-import { createClient } from "@/lib/supabase/client"
+import { apiClient } from "@/lib/api/client"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
@@ -40,24 +40,21 @@ export default function VerbMasterPage() {
   const wrongAnswersRef = useRef<string[]>([])
   
   const router = useRouter()
-  const supabase = useMemo(() => createClient(), [])
   const { showAlert } = useAlert()
 
   const fetchVerbs = useCallback(async () => {
     setLoading(true)
-    const { data, error } = await supabase
-      .from("vocabularies")
-      .select("id, word, v2, v3, meaning")
-      .eq("type", "Verb")
-      .not("v2", "is", null)
-      .not("v3", "is", null)
-    
-    if (!error && data) {
+    const res = await apiClient.getAllVocabularies({
+      type: "Verb",
+      has_v2_v3: true,
+    })
+
+    if (res.success && res.data) {
       // Shuffle verbs
-      setVerbs(data.sort(() => Math.random() - 0.5))
+      setVerbs(res.data.sort(() => Math.random() - 0.5))
     }
     setLoading(false)
-  }, [supabase])
+  }, [])
 
   useEffect(() => {
     fetchVerbs()
@@ -67,19 +64,15 @@ export default function VerbMasterPage() {
     if (isSavedRef.current || correctCountRef.current === 0) return
     isSavedRef.current = true
 
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return
-
-    await supabase.from("game_sessions").insert([{
-      user_id: user.id,
+    await apiClient.createGameSession({
       mode: "verb_master",
       level: 1,
       result: lives <= 0 ? "lost" : "finished",
       correct_count: correctCountRef.current,
       wrong_count: wrongCountRef.current,
       wrong_words: Array.from(new Set(wrongAnswersRef.current)),
-    }])
-  }, [supabase, lives])
+    })
+  }, [lives])
 
   useEffect(() => {
     return () => {

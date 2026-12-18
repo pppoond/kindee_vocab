@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { createClient } from "@/lib/supabase/client"
+import { apiClient } from "@/lib/api/client"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -113,9 +113,8 @@ export default function GamesPage() {
   const { showConfirm } = useAlert()
 
   useEffect(() => {
-    const supabase = createClient()
-    supabase.auth.getUser().then(({ data }) => {
-      if (data?.user) setIsLoggedIn(true)
+    apiClient.getMe().then((res) => {
+      if (res.success && res.data) setIsLoggedIn(true)
     })
   }, [])
 

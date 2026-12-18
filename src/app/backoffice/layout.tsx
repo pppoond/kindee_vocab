@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server"
+import { serverApi } from "@/lib/api/server"
 import { redirect } from "next/navigation"
 import Link from "next/link"
 import { LayoutDashboard, LifeBuoy, ArrowLeft, Menu, Newspaper } from "lucide-react"
@@ -16,22 +16,13 @@ export default async function BackofficeLayout({
 }: {
   children: React.ReactNode
 }) {
-  const supabase = await createClient()
+  const meRes = await serverApi.getMe()
 
-  const { data: { user } } = await supabase.auth.getUser()
-
-  if (!user) {
+  if (!meRes.success || !meRes.data) {
     redirect("/login")
   }
 
-  // Check if user is admin
-  const { data: userSettings } = await supabase
-    .from("user_settings")
-    .select("role")
-    .eq("user_id", user.id)
-    .single()
-
-  if (!userSettings || userSettings.role !== "admin") {
+  if (meRes.data.role !== "admin") {
     redirect("/dashboard")
   }
 

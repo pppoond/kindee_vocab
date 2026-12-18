@@ -1,5 +1,5 @@
 import { MetadataRoute } from 'next'
-import { createClient } from '@supabase/supabase-js'
+import { serverApi } from '@/lib/api/server'
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://kindee-vocab.vercel.app'
@@ -26,24 +26,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ]
 
-  // 2. Dynamic category pages from Supabase (e.g. /learn/oxford3000, /learn/business, etc.)
+  // 2. Dynamic category pages from Go API
   try {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-    const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-
-    if (supabaseUrl && supabaseKey) {
-      const supabase = createClient(supabaseUrl, supabaseKey)
-      const { data: tags } = await supabase.from('public_tags').select('name')
-
-      if (tags && tags.length > 0) {
-        const categoryRoutes: MetadataRoute.Sitemap = tags.map((tag) => ({
-          url: `${baseUrl}/learn/${encodeURIComponent(tag.name)}`,
-          lastModified: new Date(),
-          changeFrequency: 'daily',
-          priority: 0.9,
-        }))
-        return [...staticRoutes, ...categoryRoutes]
-      }
+    const res = await serverApi.getPublicTags()
+    if (res.success && res.data && res.data.length > 0) {
+      const categoryRoutes: MetadataRoute.Sitemap = res.data.map((tag) => ({
+        url: `${baseUrl}/learn/${encodeURIComponent(tag.name)}`,
+        lastModified: new Date(),
+        changeFrequency: 'daily',
+        priority: 0.9,
+      }))
+      return [...staticRoutes, ...categoryRoutes]
     }
   } catch (error) {
     console.error('Error generating dynamic sitemap:', error)

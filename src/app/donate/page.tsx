@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { createClient } from "@/lib/supabase/client"
+import { apiClient } from "@/lib/api/client"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { ArrowLeft, Heart, Share2, Copy, Check } from "lucide-react"
@@ -13,30 +13,25 @@ export default function DonatePage() {
   const [user, setUser] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [copied, setCopied] = useState(false)
-  const supabase = createClient()
 
   useEffect(() => {
     async function fetchData() {
-      // Fetch User
-      const { data: { user } } = await supabase.auth.getUser()
-      setUser(user)
+      const [meRes, settingsRes] = await Promise.all([
+        apiClient.getMe(),
+        apiClient.getSystemSettings(),
+      ])
 
-      // Fetch Settings
-      const { data, error } = await supabase
-        .from("system_settings")
-        .select("key, value")
-      
-      if (!error && data) {
-        const settingsMap = data.reduce((acc, item) => ({
-          ...acc,
-          [item.key]: item.value
-        }), {})
-        setSettings(settingsMap)
+      if (meRes.success && meRes.data) {
+        setUser(meRes.data)
+      }
+
+      if (settingsRes.success && settingsRes.data) {
+        setSettings(settingsRes.data)
       }
       setLoading(false)
     }
     fetchData()
-  }, [supabase])
+  }, [])
 
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text)
