@@ -12,6 +12,7 @@ import (
 	"kindee-vocab-backend/internal/usecase"
 	"kindee-vocab-backend/pkg/mailer"
 	"kindee-vocab-backend/pkg/supabase"
+	"kindee-vocab-backend/pkg/webpush"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/cors"
@@ -46,6 +47,7 @@ func main() {
 	publicWordRepo := repository.NewPublicWordRepository(db)
 	bannerRepo := repository.NewBannerRepository(db)
 	systemSettingRepo := repository.NewSystemSettingRepository(db)
+	pushSubRepo := repository.NewPushSubscriptionRepository(db)
 
 	mailClient := mailer.New(mailer.Config{
 		ResendAPIKey: cfg.ResendAPIKey,
@@ -66,6 +68,9 @@ func main() {
 	publicWordUC := usecase.NewPublicWordUsecase(publicWordRepo)
 	bannerUC := usecase.NewBannerUsecase(bannerRepo)
 	systemSettingUC := usecase.NewSystemSettingUsecase(systemSettingRepo)
+	pushSender := webpush.NewSender(cfg.VAPIDPublicKey, cfg.VAPIDPrivateKey, cfg.VAPIDSubject)
+	pushUC := usecase.NewPushUsecase(pushSubRepo, pushSender)
+	pushUC.StartDailyScheduler()
 
 	// 5. Handlers & Middleware
 	authMW := middleware.NewAuthMiddleware(authClient, userSettingRepo, cfg)
@@ -80,6 +85,7 @@ func main() {
 		Banner:        handler.NewBannerHandler(bannerUC),
 		SystemSetting: handler.NewSystemSettingHandler(systemSettingUC),
 		Upload:        handler.NewUploadHandler(storageClient),
+		Push:          handler.NewPushHandler(pushUC),
 	}
 
 	// 6. Fiber App

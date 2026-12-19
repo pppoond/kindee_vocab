@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dialog"
 import { Flame, Trophy, Sparkles, Lock, Settings2, Brain, Loader2 } from "lucide-react"
 import { useAlert } from "@/components/alert-provider"
+import { PushNotificationSetting } from "@/components/push-notification-button"
 
 const AVATAR_IMAGE_MAP: Record<string, string> = {
   knight: "/assets/logos/logo.png",
@@ -147,7 +148,7 @@ export function PlayerProfileCard() {
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <Button variant="pill-outline" size="pill-sm" className="gap-1.5" onClick={() => setOpenModal(true)}>
               <Settings2 className="h-4 w-4" />
-              <span>โปรไฟล์</span>
+              <span>ตั้งค่า</span>
             </Button>
             <Button variant="pill-outline" size="pill-sm" className="gap-1.5 text-amber-600 dark:text-amber-400" asChild>
               <Link href="/leaderboard">
@@ -235,6 +236,8 @@ export function PlayerProfileCard() {
               />
               <span className="text-sm font-medium">แสดงชื่อของฉันบน Weekly Leaderboard</span>
             </label>
+
+            <PushNotificationSetting />
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setOpenModal(false)}>

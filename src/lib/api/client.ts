@@ -339,4 +339,38 @@ export const apiClient = {
       body: fd,
     })
   },
+
+  // PWA Web Push Notifications
+  getVapidPublicKey: () =>
+    request<{ public_key: string; enabled: boolean }>("/push/vapid-public-key"),
+
+  getPushStatus: () =>
+    request<{
+      enabled: boolean
+      subscribed: boolean
+      device_count: number
+      reminder_hour: number
+    }>("/push/status"),
+
+  subscribePush: (payload: {
+    endpoint: string
+    p256dh: string
+    auth: string
+    user_agent?: string
+  }) =>
+    request<{ subscribed: boolean }>("/push/subscribe", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  unsubscribePush: (endpoint: string) =>
+    request<{ subscribed: boolean }>("/push/unsubscribe", {
+      method: "POST",
+      body: JSON.stringify({ endpoint }),
+    }),
+
+  sendTestPush: () =>
+    request<{ sent: number }>("/push/test", {
+      method: "POST",
+    }),
 }

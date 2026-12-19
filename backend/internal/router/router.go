@@ -18,6 +18,7 @@ type Handlers struct {
 	Banner        *handler.BannerHandler
 	SystemSetting *handler.SystemSettingHandler
 	Upload        *handler.UploadHandler
+	Push          *handler.PushHandler
 }
 
 func Setup(app *fiber.App, h *Handlers, authMW *middleware.AuthMiddleware) {
@@ -76,6 +77,14 @@ func Setup(app *fiber.App, h *Handlers, authMW *middleware.AuthMiddleware) {
 
 	tickets := api.Group("/tickets", authMW.RequireAuth())
 	tickets.Post("/", h.Ticket.Create)
+
+	// PWA Web Push Notification routes
+	api.Get("/push/vapid-public-key", h.Push.GetVAPIDPublicKey)
+	push := api.Group("/push", authMW.RequireAuth())
+	push.Get("/status", h.Push.GetStatus)
+	push.Post("/subscribe", h.Push.Subscribe)
+	push.Post("/unsubscribe", h.Push.Unsubscribe)
+	push.Post("/test", h.Push.SendTest)
 
 	api.Post("/upload", authMW.RequireAuth(), h.Upload.UploadImage)
 

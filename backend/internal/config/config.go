@@ -26,6 +26,9 @@ type Config struct {
 	SMTPUser               string
 	SMTPPass               string
 	MailFrom               string
+	VAPIDPublicKey         string
+	VAPIDPrivateKey        string
+	VAPIDSubject           string
 }
 
 func Load() *Config {
@@ -54,6 +57,9 @@ func Load() *Config {
 		SMTPUser:               getEnv("SMTP_USER", ""),
 		SMTPPass:               getEnv("SMTP_PASS", ""),
 		MailFrom:               getEnv("MAIL_FROM", ""),
+		VAPIDPublicKey:         getEnv("VAPID_PUBLIC_KEY", ""),
+		VAPIDPrivateKey:        getEnv("VAPID_PRIVATE_KEY", ""),
+		VAPIDSubject:           getEnv("VAPID_SUBJECT", "mailto:sompond.dev@gmail.com"),
 	}
 
 	if cfg.DatabaseURL == "" {
