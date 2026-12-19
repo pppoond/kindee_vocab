@@ -317,68 +317,68 @@ export default function Dashboard() {
       <div className="min-h-screen bg-zinc-50 dark:bg-black">
         {/* Header */}
       <header className="sticky top-0 z-10 border-b bg-white/80 backdrop-blur-md dark:bg-black/80">
-        <div className="mx-auto flex max-w-5xl items-center justify-between p-4">
-          <div className="flex items-center gap-3">
-            <Link href="/dashboard" className="flex items-center gap-2">
-              <div className="bg-primary/10 p-1.5 rounded-lg border border-primary/20">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
+          <div className="flex items-center gap-2 shrink-0">
+            <Link href="/dashboard" className="flex items-center gap-2 shrink-0">
+              <div className="bg-primary/10 p-1.5 rounded-lg border border-primary/20 shrink-0">
                 <img src="/assets/logos/logo.png" alt="Kindee Vocab" className="h-7 w-7 object-contain" />
               </div>
-              <h1 className="text-xl font-bold tracking-tight bg-gradient-to-r from-primary to-primary/80 bg-clip-text text-transparent hidden sm:block">Kindee Vocab</h1>
+              <h1 className="text-lg xl:text-xl font-bold tracking-tight whitespace-nowrap bg-gradient-to-r from-primary to-primary/80 bg-clip-text text-transparent hidden sm:block">Kindee Vocab</h1>
             </Link>
           </div>
           {/* Desktop Menu */}
-          <div className="hidden sm:flex items-center gap-4">
-            <Button variant="pill-outline" size="pill-sm" className="gap-2" asChild>
+          <div className="hidden lg:flex items-center gap-2 shrink-0">
+            <Button variant="pill-outline" size="pill-sm" className="gap-1.5 whitespace-nowrap" asChild>
               <Link href="/">
-                <Home className="h-4 w-4" />
+                <Home className="h-4 w-4 shrink-0" />
                 <span>หน้าแรก</span>
               </Link>
             </Button>
             
             {isAdmin && (
-              <Button variant="pill-outline" size="pill-sm" className="gap-2 text-amber-600 dark:text-amber-500 hover:text-amber-700" asChild>
+              <Button variant="pill-outline" size="pill-sm" className="gap-1.5 whitespace-nowrap text-amber-600 dark:text-amber-500 hover:text-amber-700" asChild>
                 <Link href="/backoffice">
-                  <LayoutDashboard className="h-4 w-4" />
+                  <LayoutDashboard className="h-4 w-4 shrink-0" />
                   <span>Backoffice</span>
                 </Link>
               </Button>
             )}
             
-            <Button variant="pill-outline" size="pill-sm" className="gap-2" asChild>
+            <Button variant="pill-outline" size="pill-sm" className="gap-1.5 whitespace-nowrap" asChild>
               <Link href="/games">
-                <Gamepad2 className="h-4 w-4" />
+                <Gamepad2 className="h-4 w-4 shrink-0" />
                 <span>Play Game</span>
               </Link>
             </Button>
 
-            <Button variant="pill-outline" size="pill-sm" className="gap-2" asChild>
+            <Button variant="pill-outline" size="pill-sm" className="gap-1.5 whitespace-nowrap" asChild>
               <Link href="/verb3">
-                <BookOpen className="h-4 w-4" />
+                <BookOpen className="h-4 w-4 shrink-0" />
                 <span>Verb 3 Channels</span>
               </Link>
             </Button>
             
             {/* Profile & Support */}
-            <div className="flex items-center gap-2">
-              <Button variant="pill-outline" size="pill-sm" onClick={() => setIsTicketModalOpen(true)} className="gap-2 text-amber-600 dark:text-amber-500 hover:text-amber-700 dark:hover:text-amber-400">
-                <LifeBuoy className="h-4 w-4" />
+            <div className="flex items-center gap-1.5 shrink-0">
+              <Button variant="pill-outline" size="pill-sm" onClick={() => setIsTicketModalOpen(true)} className="gap-1.5 whitespace-nowrap text-amber-600 dark:text-amber-500 hover:text-amber-700 dark:hover:text-amber-400">
+                <LifeBuoy className="h-4 w-4 shrink-0" />
                 <span>แจ้งปัญหา</span>
               </Button>
-              <Button variant="pill-destructive" size="pill-sm" className="gap-2" asChild>
+              <Button variant="pill-destructive" size="pill-sm" className="gap-1.5 whitespace-nowrap" asChild>
                 <Link href="/donate">
-                  <Heart className="h-4 w-4 fill-current animate-pulse" />
+                  <Heart className="h-4 w-4 shrink-0 fill-current animate-pulse" />
                   <span>Support</span>
                 </Link>
               </Button>
               <ThemeToggle />
-              <Button variant="ghost" size="icon" onClick={handleLogout}>
+              <Button variant="ghost" size="icon" onClick={handleLogout} title="ออกจากระบบ">
                 <LogOut className="h-5 w-5" />
               </Button>
             </div>
           </div>
 
-          {/* Mobile Menu */}
-          <div className="flex sm:hidden items-center gap-2">
+          {/* Mobile / Tablet Menu */}
+          <div className="flex lg:hidden items-center gap-2 shrink-0">
             <ThemeToggle />
             <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
               <SheetTrigger asChild>
