@@ -71,6 +71,7 @@ export function useGameEngine(mode: GameMode, onAlert?: (message: string) => voi
   const levelWrongAnswersRef = useRef<string[]>([])
   const timerRef = useRef<NodeJS.Timeout | null>(null)
   const isSavedRef = useRef(false)
+  const isAuthenticatedRef = useRef(false)
   const sessionIdRef = useRef<string | null>(null)
   const sessionDataRef = useRef({ level: 1, correct: 0, wrong: 0, wrongWords: [] as any[], result: "playing" as "won" | "lost" | "finished" | "playing" })
 
@@ -106,6 +107,8 @@ export function useGameEngine(mode: GameMode, onAlert?: (message: string) => voi
   }, [])
 
   const saveSession = useCallback(async (result: "won" | "lost" | "finished" | "playing", finalLevel: number, correct: number, wrong: number, wrongWords: any[] = []) => {
+    if (!isAuthenticatedRef.current) return
+
     console.log("Saving session (Batched):", { result, finalLevel, correct, wrong, wrongWords, sessionId: sessionIdRef.current })
     
     if (sessionIdRef.current) {
@@ -141,6 +144,7 @@ export function useGameEngine(mode: GameMode, onAlert?: (message: string) => voi
   const loadGame = useCallback(async () => {
     const meRes = await apiClient.getMe()
     const user = meRes.success ? meRes.data : null
+    isAuthenticatedRef.current = Boolean(user)
     
     let data: any[] | undefined
     let error: string | undefined

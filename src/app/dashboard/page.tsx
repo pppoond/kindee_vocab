@@ -321,7 +321,7 @@ export default function Dashboard() {
           <div className="flex items-center gap-2 shrink-0">
             <Link href="/dashboard" className="flex items-center gap-2 shrink-0">
               <div className="bg-primary/10 p-1.5 rounded-lg border border-primary/20 shrink-0">
-                <img src="/assets/logos/logo.png" alt="Kindee Vocab" className="h-7 w-7 object-contain" />
+                <img src="/assets/logos/logo.png" alt="Kindee Vocab" className="h-7 w-7 object-contain pixelated" />
               </div>
               <h1 className="text-lg xl:text-xl font-bold tracking-tight whitespace-nowrap bg-gradient-to-r from-primary to-primary/80 bg-clip-text text-transparent hidden sm:block">Kindee Vocab</h1>
             </Link>

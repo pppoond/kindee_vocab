@@ -41,7 +41,7 @@ export function LandingClient() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div className="bg-amber-500/10 p-1.5 rounded-xl border border-amber-500/20">
-              <img src="/assets/logos/logo.png" alt="Kindee Vocab" className="h-8 w-8 object-contain" />
+              <img src="/assets/logos/logo.png" alt="Kindee Vocab" className="h-8 w-8 object-contain pixelated" />
             </div>
             <span className="text-xl font-bold tracking-tight bg-gradient-to-r from-amber-500 to-orange-600 bg-clip-text text-transparent">Kindee Vocab</span>
           </div>
@@ -219,7 +219,7 @@ export function LandingClient() {
                 <img 
                   src="/assets/pages/home/hero_red.png" 
                   alt="Kindee Hero" 
-                  className="w-full h-auto drop-shadow-[0_20px_50px_rgba(245,158,11,0.4)] transition-transform duration-500 group-hover:scale-110"
+                  className="w-full h-auto pixelated drop-shadow-[0_20px_50px_rgba(245,158,11,0.4)] transition-transform duration-500 group-hover:scale-110"
                 />
                 <div className="absolute -top-10 left-0 p-3 bg-white/10 backdrop-blur-md rounded-2xl border border-white/20 shadow-xl hidden lg:block rotate-[-10deg]">
                   <span className="font-bold text-amber-500">Kindee Hero</span>
@@ -232,7 +232,7 @@ export function LandingClient() {
                 <img 
                   src="/assets/pages/home/demon_load_black.png" 
                   alt="Demon Lord" 
-                  className="w-full h-auto drop-shadow-[0_20px_50px_rgba(147,51,234,0.4)] transition-transform duration-500 group-hover:scale-110 scale-x-[-1]"
+                  className="w-full h-auto pixelated drop-shadow-[0_20px_50px_rgba(147,51,234,0.4)] transition-transform duration-500 group-hover:scale-110 scale-x-[-1]"
                 />
                 <div className="absolute -top-10 right-0 p-3 bg-white/10 backdrop-blur-md rounded-2xl border border-white/20 shadow-xl hidden lg:block rotate-[10deg]">
                   <span className="font-bold text-purple-500">Demon Lord</span>
@@ -349,7 +349,7 @@ export function LandingClient() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row items-center justify-between gap-8">
             <div className="flex items-center gap-2">
-               <img src="/assets/logos/logo.png" alt="Logo" className="h-6 w-6 object-contain grayscale opacity-50" />
+               <img src="/assets/logos/logo.png" alt="Logo" className="h-6 w-6 object-contain pixelated grayscale opacity-50" />
                <span className="text-zinc-500 font-semibold uppercase tracking-widest text-xs">Kindee Vocab &copy; 2026</span>
             </div>
             <div className="flex gap-8 text-sm text-zinc-500">
@@ -441,7 +441,7 @@ function GamePreviewCard({ title, description, color, image, buttonText }: { tit
        </div>
        <div className="w-32 h-32 md:w-48 md:h-48 relative shrink-0">
           <div className="absolute inset-0 bg-white/50 dark:bg-amber-500/10 rounded-full blur-2xl group-hover:scale-125 transition-transform duration-500" />
-          <img src={image} alt={title} className="relative z-10 w-full h-full object-contain drop-shadow-2xl group-hover:rotate-12 transition-transform duration-500" />
+          <img src={image} alt={title} className="relative z-10 w-full h-full object-contain pixelated drop-shadow-2xl group-hover:rotate-12 transition-transform duration-500" />
        </div>
     </div>
   )

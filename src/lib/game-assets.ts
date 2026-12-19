@@ -157,7 +157,7 @@ export const ASSETS: Record<string, any> = {
   get demon() {
     return ENEMIES.demon;
   },
-  background: "/assets/backgrounds/forest.jpg",
+  background: "/assets/backgrounds/forest.png",
 };
 
 export const getAllAssetUrls = () => {

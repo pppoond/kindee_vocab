@@ -29,7 +29,10 @@ type Config struct {
 }
 
 func Load() *Config {
-	if err := godotenv.Load(); err != nil {
+	// Load .env.local first (local dev overrides), then .env as fallback.
+	// Existing system/Docker environment variables always take highest priority.
+	_ = godotenv.Load(".env.local")
+	if err := godotenv.Load(".env"); err != nil {
 		log.Println("No .env file found in backend directory, using system environment variables")
 	}
 

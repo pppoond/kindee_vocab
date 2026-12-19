@@ -36,6 +36,7 @@ export default function PublicVerbWritingPage() {
   const [isUntimed, setIsUntimed] = useState(false)
   
   const isSavedRef = useRef(false)
+  const isAuthenticatedRef = useRef(false)
   const correctCountRef = useRef(0)
   const wrongCountRef = useRef(0)
   const wrongAnswersRef = useRef<string[]>([])
@@ -45,7 +46,11 @@ export default function PublicVerbWritingPage() {
 
   const fetchVerbs = useCallback(async () => {
     setLoading(true)
-    const res = await apiClient.getPublicWords({ has_v2_v3: true })
+    const [meRes, res] = await Promise.all([
+      apiClient.getMe(),
+      apiClient.getPublicWords({ has_v2_v3: true }),
+    ])
+    isAuthenticatedRef.current = Boolean(meRes.success && meRes.data)
 
     if (res.success && res.data) {
       // Shuffle verbs
@@ -59,7 +64,7 @@ export default function PublicVerbWritingPage() {
   }, [fetchVerbs])
 
   const saveSession = useCallback(async () => {
-    if (isSavedRef.current || correctCountRef.current === 0) return
+    if (isSavedRef.current || correctCountRef.current === 0 || !isAuthenticatedRef.current) return
     isSavedRef.current = true
 
     await apiClient.createGameSession({

@@ -157,4 +157,9 @@
   .animate-slide-sprite {
     animation: slide-sprite 1s steps(1) infinite;
   }
+
+  .pixelated {
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
 }

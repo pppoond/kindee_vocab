@@ -72,7 +72,7 @@ export default function DonatePage() {
           <img 
             src="/assets/pages/thanks/001.png" 
             alt="Thank You" 
-            className="w-48 h-48 md:w-64 md:h-64 mx-auto object-contain drop-shadow-[0_0_20px_rgba(225,29,72,0.3)]"
+            className="w-48 h-48 md:w-64 md:h-64 mx-auto object-contain pixelated drop-shadow-[0_0_20px_rgba(225,29,72,0.3)]"
           />
         </div>
 

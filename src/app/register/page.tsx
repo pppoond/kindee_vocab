@@ -55,7 +55,7 @@ export default function RegisterPage() {
         <CardHeader className="space-y-1">
           <div className="flex justify-center mb-4">
             <div className="bg-primary/10 p-2 rounded-2xl border border-primary/20">
-              <img src="/assets/logos/logo.png" alt="Kindee Vocab" className="h-10 w-10 object-contain" />
+              <img src="/assets/logos/logo.png" alt="Kindee Vocab" className="h-10 w-10 object-contain pixelated" />
             </div>
           </div>
           <CardTitle className="text-2xl font-bold tracking-tight text-center">
