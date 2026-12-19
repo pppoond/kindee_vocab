@@ -20,6 +20,12 @@ type Config struct {
 	CookieSecure           bool
 	CookieSameSite         string
 	CookieDomain           string
+	ResendAPIKey           string
+	SMTPHost               string
+	SMTPPort               string
+	SMTPUser               string
+	SMTPPass               string
+	MailFrom               string
 }
 
 func Load() *Config {
@@ -39,6 +45,12 @@ func Load() *Config {
 		CookieSecure:           strings.EqualFold(getEnv("COOKIE_SECURE", "false"), "true"),
 		CookieSameSite:         getEnv("COOKIE_SAME_SITE", "Lax"),
 		CookieDomain:           getEnv("COOKIE_DOMAIN", ""),
+		ResendAPIKey:           getEnv("RESEND_API_KEY", ""),
+		SMTPHost:               getEnv("SMTP_HOST", ""),
+		SMTPPort:               getEnv("SMTP_PORT", "587"),
+		SMTPUser:               getEnv("SMTP_USER", ""),
+		SMTPPass:               getEnv("SMTP_PASS", ""),
+		MailFrom:               getEnv("MAIL_FROM", ""),
 	}
 
 	if cfg.DatabaseURL == "" {

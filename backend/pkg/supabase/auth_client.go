@@ -242,3 +242,73 @@ func (c *AuthClient) ExchangeCodeForSession(authCode, codeVerifier string) (*Ses
 	}
 	return &session, nil
 }
+
+type GenerateLinkResponse struct {
+	ActionLink  string `json:"action_link"`
+	HashedToken string `json:"hashed_token"`
+}
+
+// GenerateRecoveryLink calls Supabase Admin API to create a recovery link/token without sending Supabase's default email.
+func (c *AuthClient) GenerateRecoveryLink(serviceRoleKey, email, redirectTo string) (*GenerateLinkResponse, error) {
+	payload := map[string]interface{}{
+		"type":  "recovery",
+		"email": email,
+	}
+	if redirectTo != "" {
+		payload["redirect_to"] = redirectTo
+	}
+
+	b, err := json.Marshal(payload)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, c.baseURL+"/auth/v1/admin/generate_link", bytes.NewReader(b))
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("apikey", serviceRoleKey)
+	req.Header.Set("Authorization", "Bearer "+serviceRoleKey)
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+
+	respBytes, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, err
+	}
+	if resp.StatusCode >= 400 {
+		return nil, parseError(respBytes, resp.StatusCode)
+	}
+
+	var result GenerateLinkResponse
+	if err := json.Unmarshal(respBytes, &result); err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+// VerifyRecoveryToken exchanges a Supabase recovery token_hash for an active session.
+func (c *AuthClient) VerifyRecoveryToken(tokenHash string) (*SessionResponse, error) {
+	payload := map[string]string{
+		"type":       "recovery",
+		"token_hash": tokenHash,
+	}
+	respBytes, status, err := c.doRequest(http.MethodPost, "/auth/v1/verify", payload, "")
+	if err != nil {
+		return nil, err
+	}
+	if status >= 400 {
+		return nil, parseError(respBytes, status)
+	}
+
+	var session SessionResponse
+	if err := json.Unmarshal(respBytes, &session); err != nil {
+		return nil, err
+	}
+	return &session, nil
+}

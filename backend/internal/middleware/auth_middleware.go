@@ -1,6 +1,11 @@
 package middleware
 
 import (
+	"encoding/base64"
+	"encoding/json"
+	"net/url"
+	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -45,6 +50,94 @@ func (m *AuthMiddleware) extractToken(c *fiber.Ctx) string {
 	return c.Cookies("access_token")
 }
 
+// extractLegacySupabaseCookies parses @supabase/ssr cookies (sb-<ref>-auth-token or chunked .0, .1, ...)
+// so existing logged-in users seamlessly migrate without logging in again.
+func extractLegacySupabaseCookies(c *fiber.Ctx) (accessToken string, refreshToken string) {
+	type chunk struct {
+		idx int
+		val string
+	}
+
+	var singleVal string
+	var chunks []chunk
+
+	c.Request().Header.VisitAllCookie(func(key, value []byte) {
+		name := string(key)
+		val := string(value)
+		if !strings.HasPrefix(name, "sb-") || !strings.Contains(name, "-auth-token") {
+			return
+		}
+		if strings.HasSuffix(name, "-auth-token") {
+			singleVal = val
+			return
+		}
+		// Chunked format: sb-<ref>-auth-token.0, .1, ...
+		dotIdx := strings.LastIndex(name, ".")
+		if dotIdx != -1 {
+			if idx, err := strconv.Atoi(name[dotIdx+1:]); err == nil {
+				chunks = append(chunks, chunk{idx: idx, val: val})
+			}
+		}
+	})
+
+	raw := singleVal
+	if raw == "" && len(chunks) > 0 {
+		sort.Slice(chunks, func(i, j int) bool {
+			return chunks[i].idx < chunks[j].idx
+		})
+		var sb strings.Builder
+		for _, ch := range chunks {
+			sb.WriteString(ch.val)
+		}
+		raw = sb.String()
+	}
+
+	if raw == "" {
+		return "", ""
+	}
+
+	if unescaped, err := url.QueryUnescape(raw); err == nil {
+		raw = unescaped
+	}
+
+	var jsonBytes []byte
+	if strings.HasPrefix(raw, "base64-") {
+		encoded := strings.TrimPrefix(raw, "base64-")
+		if b, err := base64.RawURLEncoding.DecodeString(encoded); err == nil {
+			jsonBytes = b
+		} else if b, err := base64.URLEncoding.DecodeString(encoded); err == nil {
+			jsonBytes = b
+		} else if b, err := base64.StdEncoding.DecodeString(encoded); err == nil {
+			jsonBytes = b
+		}
+	} else {
+		jsonBytes = []byte(raw)
+	}
+
+	if len(jsonBytes) == 0 {
+		return "", ""
+	}
+
+	// Format 1: JSON object {"access_token":"...","refresh_token":"..."}
+	var obj struct {
+		AccessToken  string `json:"access_token"`
+		RefreshToken string `json:"refresh_token"`
+	}
+	if err := json.Unmarshal(jsonBytes, &obj); err == nil && (obj.AccessToken != "" || obj.RefreshToken != "") {
+		return obj.AccessToken, obj.RefreshToken
+	}
+
+	// Format 2: Legacy JSON array ["access_token","refresh_token",...]
+	var arr []interface{}
+	if err := json.Unmarshal(jsonBytes, &arr); err == nil && len(arr) >= 2 {
+		at, _ := arr[0].(string)
+		rt, _ := arr[1].(string)
+		return at, rt
+	}
+
+	return "", ""
+}
+
 func (m *AuthMiddleware) setSessionCookies(c *fiber.Ctx, session *supabase.SessionResponse) {
 	maxAge := session.ExpiresIn
 	if maxAge <= 0 {
@@ -77,6 +170,7 @@ func (m *AuthMiddleware) setSessionCookies(c *fiber.Ctx, session *supabase.Sessi
 }
 
 func (m *AuthMiddleware) verifyOrRefresh(c *fiber.Ctx) (*supabase.AuthUser, string, error) {
+	// 1. Standard Go API cookie / Bearer token
 	token := m.extractToken(c)
 	if token != "" {
 		user, err := m.authClient.GetUser(token)
@@ -85,7 +179,7 @@ func (m *AuthMiddleware) verifyOrRefresh(c *fiber.Ctx) (*supabase.AuthUser, stri
 		}
 	}
 
-	// Fallback: try refreshing with refresh_token cookie
+	// 2. Fallback: refresh via Go API refresh_token cookie
 	refreshToken := c.Cookies("refresh_token")
 	if refreshToken != "" {
 		session, err := m.authClient.RefreshToken(refreshToken)
@@ -96,6 +190,31 @@ func (m *AuthMiddleware) verifyOrRefresh(c *fiber.Ctx) (*supabase.AuthUser, stri
 			}
 			user, err := m.authClient.GetUser(session.AccessToken)
 			if err == nil && user != nil {
+				return user, session.AccessToken, nil
+			}
+		}
+	}
+
+	// 3. Seamless migration: read legacy @supabase/ssr cookie (sb-<ref>-auth-token)
+	legacyAccess, legacyRefresh := extractLegacySupabaseCookies(c)
+	if legacyAccess != "" {
+		if user, err := m.authClient.GetUser(legacyAccess); err == nil && user != nil {
+			m.setSessionCookies(c, &supabase.SessionResponse{
+				AccessToken:  legacyAccess,
+				RefreshToken: legacyRefresh,
+				ExpiresIn:    3600,
+				User:         user,
+			})
+			return user, legacyAccess, nil
+		}
+	}
+	if legacyRefresh != "" {
+		if session, err := m.authClient.RefreshToken(legacyRefresh); err == nil && session != nil && session.AccessToken != "" {
+			m.setSessionCookies(c, session)
+			if session.User != nil {
+				return session.User, session.AccessToken, nil
+			}
+			if user, err := m.authClient.GetUser(session.AccessToken); err == nil && user != nil {
 				return user, session.AccessToken, nil
 			}
 		}

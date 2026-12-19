@@ -79,6 +79,27 @@ func (h *AuthHandler) clearSessionCookies(c *fiber.Ctx) {
 		Secure:   h.cfg.CookieSecure,
 		SameSite: h.cfg.CookieSameSite,
 	})
+
+	// Also clear any legacy @supabase/ssr cookies so logout is clean
+	var legacyCookieNames []string
+	c.Request().Header.VisitAllCookie(func(key, _ []byte) {
+		name := string(key)
+		if strings.HasPrefix(name, "sb-") && strings.Contains(name, "-auth-token") {
+			legacyCookieNames = append(legacyCookieNames, name)
+		}
+	})
+	for _, name := range legacyCookieNames {
+		c.Cookie(&fiber.Cookie{
+			Name:     name,
+			Value:    "",
+			Path:     "/",
+			Domain:   h.cfg.CookieDomain,
+			MaxAge:   -1,
+			Expires:  time.Unix(0, 0),
+			Secure:   h.cfg.CookieSecure,
+			SameSite: h.cfg.CookieSameSite,
+		})
+	}
 }
 
 func (h *AuthHandler) Login(c *fiber.Ctx) error {
@@ -196,10 +217,18 @@ func (h *AuthHandler) UpdatePassword(c *fiber.Ctx) error {
 
 	token, _ := c.Locals(middleware.LocalAccessToken).(string)
 	if token == "" {
+		if authHeader := c.Get("Authorization"); strings.HasPrefix(authHeader, "Bearer ") {
+			token = strings.TrimSpace(strings.TrimPrefix(authHeader, "Bearer "))
+		}
+	}
+	if token == "" {
+		token = c.Cookies("access_token")
+	}
+	if token == "" {
 		token = body.AccessToken
 	}
 	if token == "" {
-		return response.Error(c, fiber.StatusUnauthorized, "Unauthorized")
+		return response.Error(c, fiber.StatusUnauthorized, "Unauthorized. Please open the reset link from your email again.")
 	}
 
 	if err := h.uc.UpdatePassword(token, body.Password); err != nil {
@@ -229,6 +258,27 @@ func (h *AuthHandler) ExchangeCode(c *fiber.Ctx) error {
 		"access_token":  session.AccessToken,
 		"refresh_token": session.RefreshToken,
 		"expires_in":    session.ExpiresIn,
+	})
+}
+
+func (h *AuthHandler) VerifyRecovery(c *fiber.Ctx) error {
+	var body struct {
+		TokenHash string `json:"token_hash"`
+	}
+	if err := c.BodyParser(&body); err != nil || strings.TrimSpace(body.TokenHash) == "" {
+		return response.Error(c, fiber.StatusBadRequest, "Invalid or missing token_hash")
+	}
+
+	session, err := h.uc.VerifyRecovery(strings.TrimSpace(body.TokenHash))
+	if err != nil {
+		return response.Error(c, fiber.StatusBadRequest, err.Error())
+	}
+
+	h.setSessionCookies(c, session)
+	return response.OK(c, fiber.Map{
+		"user":         session.User,
+		"access_token": session.AccessToken,
+		"expires_in":   session.ExpiresIn,
 	})
 }
 

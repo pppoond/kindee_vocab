@@ -10,6 +10,7 @@ import (
 	"kindee-vocab-backend/internal/repository"
 	"kindee-vocab-backend/internal/router"
 	"kindee-vocab-backend/internal/usecase"
+	"kindee-vocab-backend/pkg/mailer"
 	"kindee-vocab-backend/pkg/supabase"
 
 	"github.com/gofiber/fiber/v2"
@@ -46,8 +47,17 @@ func main() {
 	bannerRepo := repository.NewBannerRepository(db)
 	systemSettingRepo := repository.NewSystemSettingRepository(db)
 
+	mailClient := mailer.New(mailer.Config{
+		ResendAPIKey: cfg.ResendAPIKey,
+		SMTPHost:     cfg.SMTPHost,
+		SMTPPort:     cfg.SMTPPort,
+		SMTPUser:     cfg.SMTPUser,
+		SMTPPass:     cfg.SMTPPass,
+		From:         cfg.MailFrom,
+	})
+
 	// 4. Usecases
-	authUC := usecase.NewAuthUsecase(authClient, userSettingRepo)
+	authUC := usecase.NewAuthUsecase(authClient, userSettingRepo, mailClient, cfg.SupabaseServiceRoleKey)
 	vocabUC := usecase.NewVocabularyUsecase(vocabRepo)
 	gameSessionUC := usecase.NewGameSessionUsecase(gameSessionRepo)
 	blogUC := usecase.NewBlogUsecase(blogRepo)

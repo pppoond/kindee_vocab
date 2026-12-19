@@ -35,8 +35,9 @@ func Setup(app *fiber.App, h *Handlers, authMW *middleware.AuthMiddleware) {
 	auth.Post("/refresh", h.Auth.Refresh)
 	auth.Post("/forgot-password", h.Auth.ForgotPassword)
 	auth.Post("/exchange-code", h.Auth.ExchangeCode)
+	auth.Post("/verify-recovery", h.Auth.VerifyRecovery)
 	auth.Get("/me", authMW.RequireAuth(), h.Auth.Me)
-	auth.Put("/password", authMW.RequireAuth(), h.Auth.UpdatePassword)
+	auth.Put("/password", h.Auth.UpdatePassword)
 
 	// Public data routes (Raw SQL via direct Session Pooler DB connection)
 	pub := api.Group("/public")

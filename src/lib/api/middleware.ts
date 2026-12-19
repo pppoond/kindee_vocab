@@ -24,12 +24,15 @@ function isPublicPath(pathname: string): boolean {
 export async function updateSession(request: NextRequest) {
   const response = NextResponse.next({ request })
 
-  // Skip auth check on public routes when no session cookies exist
+  // Skip auth check on public routes when no session cookies exist (including legacy @supabase/ssr cookies)
   const accessToken = request.cookies.get("access_token")?.value
   const refreshToken = request.cookies.get("refresh_token")?.value
+  const hasLegacySupabaseCookie = request.cookies
+    .getAll()
+    .some((c) => c.name.startsWith("sb-") && c.name.includes("-auth-token"))
   const publicRoute = isPublicPath(request.nextUrl.pathname)
 
-  if (!accessToken && !refreshToken) {
+  if (!accessToken && !refreshToken && !hasLegacySupabaseCookie) {
     if (!publicRoute) {
       const url = request.nextUrl.clone()
       url.pathname = "/login"
