@@ -17,7 +17,11 @@ function isPublicPath(pathname: string): boolean {
   if (pathname.startsWith("/games/public-verb-writing")) return true
   if (pathname.startsWith("/googlee9b399be387fb935.html")) return true
   if (pathname.startsWith("/sitemap.xml")) return true
+  if (pathname.startsWith("/robots.txt")) return true
   if (pathname.startsWith("/BingSiteAuth.xml")) return true
+  if (pathname === "/sw.js" || pathname.startsWith("/workbox-")) return true
+  if (pathname === "/manifest.webmanifest") return true
+  if (pathname.startsWith("/api/")) return true
   return false
 }
 
