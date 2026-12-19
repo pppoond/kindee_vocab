@@ -184,7 +184,7 @@ export function PushNotificationSetting() {
             แจ้งเตือนกันลืมต่อ Streak (PWA)
           </p>
           <p className="text-xs text-muted-foreground">
-            เตือนทุกวันเวลา 20:00 น. เฉพาะวันที่ยังไม่ได้เข้ามาเล่น (ไม่บังคับ)
+            เตือนทุกวันเวลา 06:00 น. และ 20:00 น. เฉพาะวันที่ยังไม่ได้เข้ามาเล่น (ไม่บังคับ)
           </p>
         </div>
         <span

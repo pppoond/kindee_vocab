@@ -35,22 +35,23 @@ type PushUsecase interface {
 	Subscribe(userID uuid.UUID, input SubscribePushInput) error
 	Unsubscribe(userID uuid.UUID, endpoint string) error
 	SendTest(userID uuid.UUID) (int, error)
-	SendDailyStreakReminders() (sent int, cleaned int, err error)
+	SendDailyStreakReminders(slot string) (sent int, cleaned int, err error)
 	StartDailyScheduler()
 }
 
 type pushUsecase struct {
-	repo   repository.PushSubscriptionRepository
-	sender *webpush.Sender
-	mu     sync.Mutex
-	// Tracks last YYYY-MM-DD (Bangkok) when daily reminders were dispatched.
-	lastRunDate string
+	repo         repository.PushSubscriptionRepository
+	sender       *webpush.Sender
+	mu           sync.Mutex
+	// Tracks last YYYY-MM-DD (Bangkok) per slot ("morning" / "evening") to prevent duplicate dispatches.
+	lastRunDates map[string]string
 }
 
 func NewPushUsecase(repo repository.PushSubscriptionRepository, sender *webpush.Sender) PushUsecase {
 	return &pushUsecase{
-		repo:   repo,
-		sender: sender,
+		repo:         repo,
+		sender:       sender,
+		lastRunDates: make(map[string]string),
 	}
 }
 
@@ -118,7 +119,7 @@ func (u *pushUsecase) SendTest(userID uuid.UUID) (int, error) {
 
 	payload := model.PushPayload{
 		Title: "🔔 ทดสอบแจ้งเตือน Kindee Vocab",
-		Body:  "เยี่ยมเลย! ระบบจะเตือนคุณทุกวันเวลา 20:00 น. หากยังไม่ได้เล่นเพื่อรักษา Streak 🔥",
+		Body:  "เยี่ยมเลย! ระบบจะเตือนคุณตอน 06:00 น. และ 20:00 น. หากยังไม่ได้เล่นเพื่อรักษา Streak 🔥",
 		URL:   "/dashboard",
 		Tag:   "kindee-test",
 	}
@@ -142,7 +143,7 @@ func (u *pushUsecase) SendTest(userID uuid.UUID) (int, error) {
 	return sent, nil
 }
 
-func (u *pushUsecase) SendDailyStreakReminders() (int, int, error) {
+func (u *pushUsecase) SendDailyStreakReminders(slot string) (int, int, error) {
 	if !u.sender.IsEnabled() {
 		return 0, 0, nil
 	}
@@ -162,19 +163,37 @@ func (u *pushUsecase) SendDailyStreakReminders() (int, int, error) {
 	cleaned := 0
 	for _, t := range targets {
 		var payload model.PushPayload
-		if t.CurrentStreak > 0 {
-			payload = model.PushPayload{
-				Title: "🔥 อย่าปล่อยให้ Streak ดับนะ!",
-				Body:  fmt.Sprintf("คุณมี Streak %d วันติดแล้ว เข้ามาเล่นแค่ 1 นาทีเพื่อรักษาสถิติกัน!", t.CurrentStreak),
-				URL:   "/dashboard",
-				Tag:   "kindee-daily-streak",
+		if slot == "morning" {
+			if t.CurrentStreak > 0 {
+				payload = model.PushPayload{
+					Title: "☀️ อรุณสวัสดิ์! มาอุ่นเครื่องต่อ Streak กัน",
+					Body:  fmt.Sprintf("Streak %d วันติดกำลังรออยู่ มาฝึกศัพท์ตอนเช้าแค่ 1 นาทีให้สมองตื่นกัน!", t.CurrentStreak),
+					URL:   "/dashboard",
+					Tag:   "kindee-daily-morning",
+				}
+			} else {
+				payload = model.PushPayload{
+					Title: "☀️ เช้านี้มาเก็บศัพท์กันสัก 5 คำไหม?",
+					Body:  "เริ่มต้นวันใหม่แบบปังๆ เข้ามาเล่นเกมทายศัพท์เก็บ XP + เริ่ม Streak แรกของวันกัน!",
+					URL:   "/dashboard",
+					Tag:   "kindee-daily-morning",
+				}
 			}
 		} else {
-			payload = model.PushPayload{
-				Title: "⚔️ มอนสเตอร์คำศัพท์รออยู่!",
-				Body:  "วันนี้ยังไม่ได้ฝึกศัพท์เลย เข้ามาเก็บ XP และเริ่ม Streak แรกของวันกันไหม?",
-				URL:   "/dashboard",
-				Tag:   "kindee-daily-streak",
+			if t.CurrentStreak > 0 {
+				payload = model.PushPayload{
+					Title: "🔥 อย่าปล่อยให้ Streak ดับนะ!",
+					Body:  fmt.Sprintf("คุณมี Streak %d วันติดแล้ว เข้ามาเล่นแค่ 1 นาทีเพื่อรักษาสถิติกัน!", t.CurrentStreak),
+					URL:   "/dashboard",
+					Tag:   "kindee-daily-evening",
+				}
+			} else {
+				payload = model.PushPayload{
+					Title: "⚔️ มอนสเตอร์คำศัพท์รออยู่!",
+					Body:  "วันนี้ยังไม่ได้ฝึกศัพท์เลย เข้ามาเก็บ XP และเริ่ม Streak แรกของวันกันไหม?",
+					URL:   "/dashboard",
+					Tag:   "kindee-daily-evening",
+				}
 			}
 		}
 
@@ -185,7 +204,7 @@ func (u *pushUsecase) SendDailyStreakReminders() (int, int, error) {
 					cleaned++
 				}
 			} else {
-				log.Printf("[push] daily send failed for user %s (status=%d): %v", t.UserID, statusCode, sendErr)
+				log.Printf("[push] daily %s send failed for user %s (status=%d): %v", slot, t.UserID, statusCode, sendErr)
 			}
 			continue
 		}
@@ -206,7 +225,7 @@ func (u *pushUsecase) StartDailyScheduler() {
 		bkk = time.FixedZone("ICT", 7*3600)
 	}
 
-	log.Println("[push] Daily PWA streak reminder scheduler started (20:00 Asia/Bangkok)")
+	log.Println("[push] Daily PWA streak reminder scheduler started (06:00 & 20:00 Asia/Bangkok)")
 
 	go func() {
 		ticker := time.NewTicker(1 * time.Minute)
@@ -214,25 +233,35 @@ func (u *pushUsecase) StartDailyScheduler() {
 
 		for range ticker.C {
 			now := time.Now().In(bkk)
-			if now.Hour() != 20 || now.Minute() > 5 {
+			if now.Minute() > 5 {
+				continue
+			}
+
+			var slot string
+			switch now.Hour() {
+			case 6:
+				slot = "morning"
+			case 20:
+				slot = "evening"
+			default:
 				continue
 			}
 
 			todayStr := now.Format("2006-01-02")
 			u.mu.Lock()
-			if u.lastRunDate == todayStr {
+			if u.lastRunDates[slot] == todayStr {
 				u.mu.Unlock()
 				continue
 			}
-			u.lastRunDate = todayStr
+			u.lastRunDates[slot] = todayStr
 			u.mu.Unlock()
 
-			sent, cleaned, runErr := u.SendDailyStreakReminders()
+			sent, cleaned, runErr := u.SendDailyStreakReminders(slot)
 			if runErr != nil {
-				log.Printf("[push] daily reminder job error: %v", runErr)
+				log.Printf("[push] daily %s reminder job error: %v", slot, runErr)
 				continue
 			}
-			log.Printf("[push] daily reminder job finished (%s): sent=%d, cleaned_expired=%d", todayStr, sent, cleaned)
+			log.Printf("[push] daily %s reminder job finished (%s): sent=%d, cleaned_expired=%d", slot, todayStr, sent, cleaned)
 		}
 	}()
 }
