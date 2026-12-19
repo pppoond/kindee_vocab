@@ -12,12 +12,13 @@ import (
 )
 
 type CreateVocabularyInput struct {
-	Word    string  `json:"word"`
-	Type    *string `json:"type"`
-	Meaning string  `json:"meaning"`
-	V2      *string `json:"v2"`
-	V3      *string `json:"v3"`
-	Example *string `json:"example"`
+	Word      string  `json:"word"`
+	Type      *string `json:"type"`
+	Meaning   string  `json:"meaning"`
+	V2        *string `json:"v2"`
+	V3        *string `json:"v3"`
+	Example   *string `json:"example"`
+	CEFRLevel *string `json:"cefr_level"`
 }
 
 type UpdateVocabularyInput struct {
@@ -78,13 +79,14 @@ func (u *vocabularyUsecase) Create(userID uuid.UUID, input CreateVocabularyInput
 	}
 
 	vocab := &model.Vocabulary{
-		UserID:  userID,
-		Word:    word,
-		Type:    input.Type,
-		Meaning: meaning,
-		V2:      input.V2,
-		V3:      input.V3,
-		Example: input.Example,
+		UserID:    userID,
+		Word:      word,
+		Type:      input.Type,
+		Meaning:   meaning,
+		V2:        input.V2,
+		V3:        input.V3,
+		Example:   input.Example,
+		CEFRLevel: input.CEFRLevel,
 	}
 
 	if err := u.repo.Create(vocab); err != nil {
@@ -122,13 +124,14 @@ func (u *vocabularyUsecase) BulkCreate(userID uuid.UUID, items []CreateVocabular
 		}
 		existing[lw] = true
 		toInsert = append(toInsert, model.Vocabulary{
-			UserID:  userID,
-			Word:    word,
-			Type:    item.Type,
-			Meaning: meaning,
-			V2:      item.V2,
-			V3:      item.V3,
-			Example: item.Example,
+			UserID:    userID,
+			Word:      word,
+			Type:      item.Type,
+			Meaning:   meaning,
+			V2:        item.V2,
+			V3:        item.V3,
+			Example:   item.Example,
+			CEFRLevel: item.CEFRLevel,
 		})
 	}
 

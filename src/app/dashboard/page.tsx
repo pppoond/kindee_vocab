@@ -48,8 +48,17 @@ type Vocabulary = {
   v2?: string
   v3?: string
   example: string
+  cefr_level?: string | null
   memorized: boolean
   created_at: string
+}
+
+const CEFR_BADGE_STYLE: Record<string, string> = {
+  A1: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30",
+  A2: "bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/30",
+  B1: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30",
+  B2: "bg-orange-500/15 text-orange-600 dark:text-orange-400 border-orange-500/30",
+  C1: "bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30",
 }
 
 const WORD_TYPES = [
@@ -757,7 +766,12 @@ export default function Dashboard() {
                           {v.memorized && <Badge className="bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 hover:bg-emerald-100 border-none text-[10px] h-5 px-1.5">Memorized</Badge>}
                         </div>
                         
-                        <div className="flex items-center gap-4">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          {v.cefr_level && (
+                            <Badge variant="outline" className={`text-[10px] font-black h-4.5 px-1.5 ${CEFR_BADGE_STYLE[v.cefr_level.toUpperCase()] || ""}`}>
+                              {v.cefr_level.toUpperCase()}
+                            </Badge>
+                          )}
                           {v.type && (
                             <Badge variant="secondary" className="text-[10px] h-4.5 px-1.5 bg-blue-50 text-blue-600 dark:bg-blue-900/20 dark:text-blue-400 border-none">{v.type}</Badge>
                           )}

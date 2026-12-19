@@ -15,6 +15,7 @@ type Vocabulary struct {
 	V2             *string    `gorm:"type:text;column:v2" json:"v2"`
 	V3             *string    `gorm:"type:text;column:v3" json:"v3"`
 	Example        *string    `gorm:"type:text;column:example" json:"example"`
+	CEFRLevel      *string    `gorm:"type:text;column:cefr_level" json:"cefr_level"`
 	Memorized      bool       `gorm:"type:boolean;default:false;column:memorized" json:"memorized"`
 	CorrectStreak  int        `gorm:"type:integer;not null;default:0;column:correct_streak" json:"correct_streak"`
 	WrongCount     int        `gorm:"type:integer;not null;default:0;column:wrong_count" json:"wrong_count"`

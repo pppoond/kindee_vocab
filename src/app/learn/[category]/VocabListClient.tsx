@@ -34,6 +34,17 @@ type PublicWord = {
   v3: string | null
   example: string | null
   category: string
+  cefr_level?: string | null
+}
+
+const CEFR_LEVELS = ["A1", "A2", "B1", "B2", "C1"] as const
+
+const CEFR_BADGE_STYLE: Record<string, string> = {
+  A1: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30",
+  A2: "bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/30",
+  B1: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30",
+  B2: "bg-orange-500/15 text-orange-600 dark:text-orange-400 border-orange-500/30",
+  C1: "bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30",
 }
 
 type Props = {
@@ -45,6 +56,7 @@ export function VocabListClient({ words, category }: Props) {
   const [search, setSearch] = useState('')
   const [activeLetter, setActiveLetter] = useState<string | null>(null)
   const [activeType, setActiveType] = useState<string>("all")
+  const [activeCEFR, setActiveCEFR] = useState<string>("all")
   const [showLoginModal, setShowLoginModal] = useState(false)
   const [addingIds, setAddingIds] = useState<Set<string>>(new Set())
   const [addedWords, setAddedWords] = useState<Set<string>>(new Set())
@@ -91,8 +103,23 @@ export function VocabListClient({ words, category }: Props) {
       result = result.filter(w => w.type === activeType)
     }
 
+    if (activeCEFR !== "all") {
+      result = result.filter(w => (w.cefr_level || "").toUpperCase() === activeCEFR)
+    }
+
     return result
-  }, [words, search, activeLetter, activeType])
+  }, [words, search, activeLetter, activeType, activeCEFR])
+
+  const cefrCounts = useMemo(() => {
+    const counts: Record<string, number> = {}
+    words.forEach((w) => {
+      if (w.cefr_level) {
+        const lvl = w.cefr_level.toUpperCase()
+        counts[lvl] = (counts[lvl] || 0) + 1
+      }
+    })
+    return counts
+  }, [words])
 
   const wordTypes = useMemo(() => {
     const types = new Set<string>()
@@ -134,6 +161,7 @@ export function VocabListClient({ words, category }: Props) {
         v2: word.v2 || '',
         v3: word.v3 || '',
         example: word.example || '',
+        cefr_level: word.cefr_level || undefined,
       })
 
       if (!res.success) {
@@ -176,6 +204,7 @@ export function VocabListClient({ words, category }: Props) {
           v2: w.v2 || '',
           v3: w.v3 || '',
           example: w.example || '',
+          cefr_level: w.cefr_level || undefined,
         }))
       )
 
@@ -228,6 +257,49 @@ export function VocabListClient({ words, category }: Props) {
             </SelectContent>
           </Select>
         </div>
+      </div>
+
+      {/* CEFR Level Filter Pills */}
+      <div className="flex flex-wrap items-center justify-center gap-2 mb-4 px-4">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            setActiveCEFR("all")
+            setPage(1)
+          }}
+          className={`rounded-full text-xs font-bold px-4 ${
+            activeCEFR === "all"
+              ? "bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 border-none"
+              : "text-muted-foreground"
+          }`}
+        >
+          ทุกระดับ CEFR
+        </Button>
+        {CEFR_LEVELS.map((lvl) => {
+          const count = cefrCounts[lvl] || 0
+          if (count === 0) return null
+          const active = activeCEFR === lvl
+          return (
+            <Button
+              key={lvl}
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setActiveCEFR(active ? "all" : lvl)
+                setPage(1)
+              }}
+              className={`rounded-full text-xs font-bold px-3.5 gap-1.5 transition-all ${
+                active
+                  ? `${CEFR_BADGE_STYLE[lvl]} ring-2 ring-current/30`
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <span>{lvl}</span>
+              <span className="opacity-70 text-[10px]">({count})</span>
+            </Button>
+          )
+        })}
       </div>
 
       {/* Bulk Add Bar */}
@@ -301,8 +373,16 @@ export function VocabListClient({ words, category }: Props) {
             <CardContent className="p-5">
               <div className="flex justify-between items-start mb-2">
                 <div>
-                  <h3 className="text-xl font-bold text-primary flex items-center gap-2">
+                  <h3 className="text-xl font-bold text-primary flex flex-wrap items-center gap-1.5">
                     {word.word}
+                    {word.cefr_level && (
+                      <Badge
+                        variant="outline"
+                        className={`text-[10px] font-black px-1.5 py-0 ${CEFR_BADGE_STYLE[word.cefr_level.toUpperCase()] || ""}`}
+                      >
+                        {word.cefr_level.toUpperCase()}
+                      </Badge>
+                    )}
                     {word.type && (
                       <Badge variant="outline" className="text-xs font-normal">
                         {word.type}

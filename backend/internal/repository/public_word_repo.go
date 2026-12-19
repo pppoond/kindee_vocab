@@ -12,7 +12,7 @@ import (
 type PublicWordRepository interface {
 	// Raw SQL GET
 	GetTags() ([]model.PublicTag, error)
-	GetWords(category string, hasV2V3 bool, limit int) ([]model.PublicWord, error)
+	GetWords(category string, hasV2V3 bool, cefrLevel string, limit int) ([]model.PublicWord, error)
 }
 
 type publicWordRepository struct {
@@ -37,7 +37,7 @@ func (r *publicWordRepository) GetTags() ([]model.PublicTag, error) {
 }
 
 // GetWords uses Raw SQL
-func (r *publicWordRepository) GetWords(category string, hasV2V3 bool, limit int) ([]model.PublicWord, error) {
+func (r *publicWordRepository) GetWords(category string, hasV2V3 bool, cefrLevel string, limit int) ([]model.PublicWord, error) {
 	var conditions []string
 	var args []interface{}
 
@@ -48,6 +48,11 @@ func (r *publicWordRepository) GetWords(category string, hasV2V3 bool, limit int
 
 	if hasV2V3 {
 		conditions = append(conditions, "v2 IS NOT NULL AND v2 <> '' AND v3 IS NOT NULL AND v3 <> ''")
+	}
+
+	if strings.TrimSpace(cefrLevel) != "" && strings.ToLower(strings.TrimSpace(cefrLevel)) != "all" {
+		conditions = append(conditions, "cefr_level = ?")
+		args = append(args, strings.ToUpper(strings.TrimSpace(cefrLevel)))
 	}
 
 	whereClause := ""
@@ -62,7 +67,7 @@ func (r *publicWordRepository) GetWords(category string, hasV2V3 bool, limit int
 	}
 
 	sql := fmt.Sprintf(`
-		SELECT id, word, type, meaning, v2, v3, example, category
+		SELECT id, word, type, meaning, v2, v3, example, category, cefr_level
 		FROM public_word_bank
 		%s
 		ORDER BY word ASC

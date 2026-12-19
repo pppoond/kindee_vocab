@@ -9,14 +9,15 @@ func (PublicTag) TableName() string {
 }
 
 type PublicWord struct {
-	ID       string  `gorm:"column:id" json:"id"`
-	Word     string  `gorm:"column:word" json:"word"`
-	Type     *string `gorm:"column:type" json:"type"`
-	Meaning  string  `gorm:"column:meaning" json:"meaning"`
-	V2       *string `gorm:"column:v2" json:"v2"`
-	V3       *string `gorm:"column:v3" json:"v3"`
-	Example  *string `gorm:"column:example" json:"example"`
-	Category string  `gorm:"column:category" json:"category"`
+	ID        string  `gorm:"column:id" json:"id"`
+	Word      string  `gorm:"column:word" json:"word"`
+	Type      *string `gorm:"column:type" json:"type"`
+	Meaning   string  `gorm:"column:meaning" json:"meaning"`
+	V2        *string `gorm:"column:v2" json:"v2"`
+	V3        *string `gorm:"column:v3" json:"v3"`
+	Example   *string `gorm:"column:example" json:"example"`
+	Category  string  `gorm:"column:category" json:"category"`
+	CEFRLevel *string `gorm:"column:cefr_level" json:"cefr_level"`
 }
 
 func (PublicWord) TableName() string {

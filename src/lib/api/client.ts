@@ -163,6 +163,7 @@ export const apiClient = {
     v2?: string
     v3?: string
     example?: string
+    cefr_level?: string
   }) =>
     request<any>("/vocabularies", {
       method: "POST",
@@ -204,6 +205,7 @@ export const apiClient = {
       v2?: string
       v3?: string
       example?: string
+      cefr_level?: string
     }[]
   ) =>
     request<{ added: number; skipped: number }>("/vocabularies/bulk", {
@@ -289,11 +291,13 @@ export const apiClient = {
   getPublicWords: (params?: {
     category?: string
     has_v2_v3?: boolean
+    cefr_level?: string
     limit?: number
   }) => {
     const qs = new URLSearchParams()
     if (params?.category) qs.set("category", params.category)
     if (params?.has_v2_v3) qs.set("has_v2_v3", "true")
+    if (params?.cefr_level) qs.set("cefr_level", params.cefr_level)
     if (params?.limit) qs.set("limit", String(params.limit))
     const query = qs.toString()
     return request<any[]>(`/public/words${query ? `?${query}` : ""}`)

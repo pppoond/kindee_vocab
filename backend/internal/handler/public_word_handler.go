@@ -28,9 +28,10 @@ func (h *PublicWordHandler) GetTags(c *fiber.Ctx) error {
 func (h *PublicWordHandler) GetWords(c *fiber.Ctx) error {
 	category := c.Query("category", "")
 	hasV2V3 := c.Query("has_v2_v3") == "true"
+	cefrLevel := c.Query("cefr_level", "")
 	limit, _ := strconv.Atoi(c.Query("limit", "0"))
 
-	words, err := h.uc.GetWords(category, hasV2V3, limit)
+	words, err := h.uc.GetWords(category, hasV2V3, cefrLevel, limit)
 	if err != nil {
 		return response.Error(c, fiber.StatusInternalServerError, err.Error())
 	}

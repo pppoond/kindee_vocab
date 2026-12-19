@@ -101,7 +101,7 @@ func (r *vocabularyRepository) GetPaginated(filter model.VocabularyFilter) ([]mo
 	offset := (page - 1) * pageSize
 
 	dataSQL := fmt.Sprintf(`
-		SELECT id, user_id, word, type, meaning, v2, v3, example, memorized,
+		SELECT id, user_id, word, type, meaning, v2, v3, example, cefr_level, memorized,
 		       COALESCE(correct_streak, 0) AS correct_streak,
 		       COALESCE(wrong_count, 0) AS wrong_count,
 		       next_review_at, last_reviewed_at, created_at
@@ -130,7 +130,7 @@ func (r *vocabularyRepository) GetAll(filter model.VocabularyFilter) ([]model.Vo
 	orderBy := buildVocabOrderBy(filter.Sort)
 
 	sql := fmt.Sprintf(`
-		SELECT id, user_id, word, type, meaning, v2, v3, example, memorized,
+		SELECT id, user_id, word, type, meaning, v2, v3, example, cefr_level, memorized,
 		       COALESCE(correct_streak, 0) AS correct_streak,
 		       COALESCE(wrong_count, 0) AS wrong_count,
 		       next_review_at, last_reviewed_at, created_at
@@ -153,7 +153,7 @@ func (r *vocabularyRepository) GetAll(filter model.VocabularyFilter) ([]model.Vo
 func (r *vocabularyRepository) GetByID(id, userID uuid.UUID) (*model.Vocabulary, error) {
 	var vocab model.Vocabulary
 	sql := `
-		SELECT id, user_id, word, type, meaning, v2, v3, example, memorized,
+		SELECT id, user_id, word, type, meaning, v2, v3, example, cefr_level, memorized,
 		       COALESCE(correct_streak, 0) AS correct_streak,
 		       COALESCE(wrong_count, 0) AS wrong_count,
 		       next_review_at, last_reviewed_at, created_at
@@ -201,7 +201,7 @@ func (r *vocabularyRepository) GetWeakOrDueWords(userID uuid.UUID, limit int) ([
 			WHERE gs.user_id = ?
 			GROUP BY LOWER(elem)
 		)
-		SELECT v.id, v.user_id, v.word, v.type, v.meaning, v.v2, v.v3, v.example, v.memorized,
+		SELECT v.id, v.user_id, v.word, v.type, v.meaning, v.v2, v.v3, v.example, v.cefr_level, v.memorized,
 		       COALESCE(v.correct_streak, 0) AS correct_streak,
 		       GREATEST(COALESCE(v.wrong_count, 0), COALESCE(hw.hist_wrong, 0))::int AS wrong_count,
 		       v.next_review_at, v.last_reviewed_at, v.created_at

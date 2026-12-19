@@ -7,7 +7,7 @@ import (
 
 type PublicWordUsecase interface {
 	GetTags() ([]model.PublicTag, error)
-	GetWords(category string, hasV2V3 bool, limit int) ([]model.PublicWord, error)
+	GetWords(category string, hasV2V3 bool, cefrLevel string, limit int) ([]model.PublicWord, error)
 }
 
 type publicWordUsecase struct {
@@ -22,6 +22,6 @@ func (u *publicWordUsecase) GetTags() ([]model.PublicTag, error) {
 	return u.repo.GetTags()
 }
 
-func (u *publicWordUsecase) GetWords(category string, hasV2V3 bool, limit int) ([]model.PublicWord, error) {
-	return u.repo.GetWords(category, hasV2V3, limit)
+func (u *publicWordUsecase) GetWords(category string, hasV2V3 bool, cefrLevel string, limit int) ([]model.PublicWord, error) {
+	return u.repo.GetWords(category, hasV2V3, cefrLevel, limit)
 }
