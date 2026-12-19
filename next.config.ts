@@ -13,6 +13,20 @@ const nextConfig: NextConfig = {
   },
   turbopack: {},
   poweredByHeader: false,
+  async rewrites() {
+    const apiOrigin = (
+      process.env.API_ORIGIN ||
+      process.env.API_URL?.replace(/\/api\/v1\/?$/, "") ||
+      "http://localhost:8080"
+    ).replace(/\/$/, "");
+
+    return [
+      {
+        source: "/api/v1/:path*",
+        destination: `${apiOrigin}/api/v1/:path*`,
+      },
+    ];
+  },
   async headers() {
     return [
       {

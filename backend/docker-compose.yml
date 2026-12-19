@@ -1,0 +1,18 @@
+services:
+  kindee-vocab-api:
+    build:
+      context: .
+      dockerfile: Dockerfile.deploy
+    image: kindee-vocab-api:latest
+    container_name: kindee-vocab-api
+    restart: unless-stopped
+    env_file:
+      - .env
+    expose:
+      - "8080"
+    networks:
+      - proxy-net
+
+networks:
+  proxy-net:
+    external: true
