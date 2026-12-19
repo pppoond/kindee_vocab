@@ -5,7 +5,7 @@ import { apiClient } from "@/lib/api/client"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { ArrowLeft, Swords, BookOpen, Timer, ChevronRight, Layers, Pencil, Lock } from "lucide-react"
+import { ArrowLeft, Swords, BookOpen, Timer, ChevronRight, Layers, Pencil, Lock, Headphones, Brain, Trophy } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { AdBanner } from "@/components/ad-banner"
@@ -105,7 +105,31 @@ const PUBLIC_VERB_MODE = {
   badgeColor: "border-emerald-500/50 text-emerald-400",
 }
 
-const ALL_MODES = [PUBLIC_VERB_MODE, OXFORD_MODE, ...GAME_MODES]
+const LISTENING_MODE = {
+  title: "Listening Challenge",
+  description: "ฝึกทักษะการฟัง! ฟังเสียงคำศัพท์แล้วเลือกคำแปลหรือเขียนตามคำบอก (เล่นฟรีได้เลย)",
+  href: "/games/listening",
+  icon: Headphones,
+  color: "from-sky-500/20 to-cyan-500/20",
+  borderColor: "border-sky-500/30 hover:border-sky-500/60",
+  iconColor: "text-sky-400",
+  badge: "PUBLIC",
+  badgeColor: "border-sky-500/50 text-sky-400",
+}
+
+const SRS_REVIEW_MODE = {
+  title: "Weak Words (SRS)",
+  description: "ทบทวนคำศัพท์ที่ตอบผิดบ่อยด้วยระบบเว้นระยะจำ (Spaced Repetition) พร้อมรับ +8 XP!",
+  href: "/games/review",
+  icon: Brain,
+  color: "from-rose-500/20 to-pink-500/20",
+  borderColor: "border-rose-500/30 hover:border-rose-500/60",
+  iconColor: "text-rose-400",
+  badge: "SRS",
+  badgeColor: "border-rose-500/50 text-rose-400",
+}
+
+const ALL_MODES = [LISTENING_MODE, PUBLIC_VERB_MODE, OXFORD_MODE, SRS_REVIEW_MODE, ...GAME_MODES]
 
 export default function GamesPage() {
   const [isLoggedIn, setIsLoggedIn] = useState(false)
@@ -127,7 +151,15 @@ export default function GamesPage() {
             <ArrowLeft className="mr-2 h-4 w-4" /> <span className="hidden md:inline">{isLoggedIn ? "Back to Dashboard" : "Back to Home"}</span>
           </Link>
         </Button>
-        <ThemeToggle />
+        <div className="flex items-center gap-2">
+          <Button variant="pill-outline" size="pill-sm" className="gap-1.5 text-amber-500" asChild>
+            <Link href="/leaderboard">
+              <Trophy className="h-4 w-4" />
+              <span className="hidden sm:inline">Leaderboard</span>
+            </Link>
+          </Button>
+          <ThemeToggle />
+        </div>
       </div>
 
       {/* Title */}

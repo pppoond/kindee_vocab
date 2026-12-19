@@ -13,7 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Plus, Check, Search, Volume2, Loader2 } from 'lucide-react'
+import { Plus, Check, Search, Volume2, Loader2, Sparkles } from 'lucide-react'
 import { useAlert } from '@/components/alert-provider'
 import {
   Dialog,
@@ -48,6 +48,7 @@ export function VocabListClient({ words, category }: Props) {
   const [showLoginModal, setShowLoginModal] = useState(false)
   const [addingIds, setAddingIds] = useState<Set<string>>(new Set())
   const [addedWords, setAddedWords] = useState<Set<string>>(new Set())
+  const [bulkAdding, setBulkAdding] = useState(false)
   const [userId, setUserId] = useState<string | null>(null)
   
   const [page, setPage] = useState(1)
@@ -152,6 +153,47 @@ export function VocabListClient({ words, category }: Props) {
     }
   }
 
+  const handleBulkAdd = async (count: number) => {
+    if (!userId) {
+      setShowLoginModal(true)
+      return
+    }
+
+    const candidates = filteredWords.filter((w) => !addedWords.has(w.word.toLowerCase()))
+    if (candidates.length === 0) {
+      showAlert('คุณเพิ่มคำศัพท์ในรายการนี้ครบหมดแล้ว!', { type: 'info' })
+      return
+    }
+
+    const picked = [...candidates].sort(() => Math.random() - 0.5).slice(0, count)
+    setBulkAdding(true)
+    try {
+      const res = await apiClient.bulkCreateVocabularies(
+        picked.map((w) => ({
+          word: w.word,
+          type: w.type || '',
+          meaning: w.meaning,
+          v2: w.v2 || '',
+          v3: w.v3 || '',
+          example: w.example || '',
+        }))
+      )
+
+      if (!res.success || !res.data) {
+        showAlert(res.error || 'เกิดข้อผิดพลาดในการเพิ่มคำศัพท์', { type: 'error' })
+      } else {
+        setAddedWords((prev) => {
+          const next = new Set(prev)
+          picked.forEach((w) => next.add(w.word.toLowerCase()))
+          return next
+        })
+        showAlert(`สุ่มเพิ่มคำศัพท์เข้าคลังแล้ว ${res.data.added} คำ!`, { type: 'success' })
+      }
+    } finally {
+      setBulkAdding(false)
+    }
+  }
+
   return (
     <div>
       <div className="flex flex-col sm:flex-row gap-4 mb-8 max-w-2xl mx-auto px-4 sm:px-0">
@@ -186,6 +228,30 @@ export function VocabListClient({ words, category }: Props) {
             </SelectContent>
           </Select>
         </div>
+      </div>
+
+      {/* Bulk Add Bar */}
+      <div className="flex flex-wrap items-center justify-center gap-2 mb-6 px-4">
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={bulkAdding}
+          onClick={() => handleBulkAdd(10)}
+          className="rounded-full gap-1.5 border-amber-500/40 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 font-semibold"
+        >
+          {bulkAdding ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+          สุ่มเพิ่ม 10 คำเข้าคลัง
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={bulkAdding}
+          onClick={() => handleBulkAdd(20)}
+          className="rounded-full gap-1.5 border-violet-500/40 text-violet-600 dark:text-violet-400 hover:bg-violet-500/10 font-semibold"
+        >
+          {bulkAdding ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+          สุ่มเพิ่ม 20 คำเข้าคลัง
+        </Button>
       </div>
 
       <div className="mb-8 pb-4">

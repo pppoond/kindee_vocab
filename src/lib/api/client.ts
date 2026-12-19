@@ -18,6 +18,40 @@ export type AuthUser = {
   word_sort_order: string
 }
 
+export type AvatarOption = {
+  id: string
+  name: string
+  image: string
+  required_level: number
+  unlocked: boolean
+}
+
+export type UserProfile = {
+  user_id: string
+  display_name: string
+  avatar_id: string
+  show_on_leaderboard: boolean
+  xp: number
+  level: number
+  current_level_xp: number
+  next_level_xp: number
+  current_streak: number
+  longest_streak: number
+  avatars: AvatarOption[]
+}
+
+export type LeaderboardEntry = {
+  rank: number
+  user_id: string
+  display_name: string
+  avatar_id: string
+  weekly_correct: number
+  weekly_games: number
+  xp: number
+  level: number
+  current_streak: number
+}
+
 async function request<T>(
   path: string,
   options: RequestInit = {}
@@ -161,6 +195,46 @@ export const apiClient = {
     request<{ deleted: boolean }>(`/vocabularies/${id}`, {
       method: "DELETE",
     }),
+
+  bulkCreateVocabularies: (
+    words: {
+      word: string
+      type?: string
+      meaning: string
+      v2?: string
+      v3?: string
+      example?: string
+    }[]
+  ) =>
+    request<{ added: number; skipped: number }>("/vocabularies/bulk", {
+      method: "POST",
+      body: JSON.stringify({ words }),
+    }),
+
+  getWeakVocabularies: (limit = 30) =>
+    request<any[]>(`/vocabularies/weak?limit=${limit}`),
+
+  reviewVocabulary: (id: string, correct: boolean) =>
+    request<any>(`/vocabularies/${id}/review`, {
+      method: "POST",
+      body: JSON.stringify({ correct }),
+    }),
+
+  // Profile & Leaderboard
+  getProfile: () => request<UserProfile>("/profile"),
+
+  updateProfile: (payload: {
+    display_name: string
+    avatar_id: string
+    show_on_leaderboard: boolean
+  }) =>
+    request<UserProfile>("/profile", {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
+
+  getLeaderboard: (limit = 20) =>
+    request<LeaderboardEntry[]>(`/leaderboard?limit=${limit}`),
 
   // Game Sessions
   getDailyStats: (sinceISO: string) =>

@@ -33,6 +33,7 @@ import {
 
 import { AdBanner } from "@/components/ad-banner"
 import { BlogAnnouncements } from "@/components/blog-announcements"
+import { PlayerProfileCard } from "@/components/player-profile-card"
 
 import { getExampleSentences } from "@/lib/dictionary"
 import { PullToRefresh } from "@/components/pull-to-refresh"
@@ -429,6 +430,9 @@ export default function Dashboard() {
       </header>
 
       <main className="mx-auto max-w-5xl p-4 sm:p-6 lg:p-8">
+        {/* Pixel Profile, Daily Streak & XP */}
+        <PlayerProfileCard />
+
         {/* Stats */}
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 mb-8">
           {/* Card 1: Total Vocabulary */}

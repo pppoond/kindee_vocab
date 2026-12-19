@@ -12,9 +12,11 @@ function isPublicPath(pathname: string): boolean {
   if (pathname.startsWith("/auth")) return true
   if (pathname.startsWith("/donate")) return true
   if (pathname.startsWith("/learn")) return true
+  if (pathname.startsWith("/leaderboard")) return true
   if (pathname === "/games") return true
   if (pathname.startsWith("/games/oxford3000")) return true
   if (pathname.startsWith("/games/public-verb-writing")) return true
+  if (pathname.startsWith("/games/listening")) return true
   if (pathname.startsWith("/googlee9b399be387fb935.html")) return true
   if (pathname.startsWith("/sitemap.xml")) return true
   if (pathname.startsWith("/robots.txt")) return true

@@ -58,8 +58,8 @@ func main() {
 
 	// 4. Usecases
 	authUC := usecase.NewAuthUsecase(authClient, userSettingRepo, mailClient, cfg.SupabaseServiceRoleKey)
-	vocabUC := usecase.NewVocabularyUsecase(vocabRepo)
-	gameSessionUC := usecase.NewGameSessionUsecase(gameSessionRepo)
+	vocabUC := usecase.NewVocabularyUsecase(vocabRepo, userSettingRepo)
+	gameSessionUC := usecase.NewGameSessionUsecase(gameSessionRepo, userSettingRepo, vocabRepo)
 	blogUC := usecase.NewBlogUsecase(blogRepo)
 	ticketUC := usecase.NewTicketUsecase(ticketRepo, systemSettingRepo, storageClient)
 	userSettingUC := usecase.NewUserSettingUsecase(userSettingRepo)

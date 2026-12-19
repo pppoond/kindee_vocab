@@ -47,14 +47,18 @@ func Setup(app *fiber.App, h *Handlers, authMW *middleware.AuthMiddleware) {
 	api.Get("/blogs", h.Blog.ListPublished)
 	api.Get("/banners", h.Banner.ListByPosition)
 	api.Get("/system-settings", h.SystemSetting.GetPublic)
+	api.Get("/leaderboard", h.UserSetting.GetLeaderboard)
 
 	// Authenticated user routes
 	vocab := api.Group("/vocabularies", authMW.RequireAuth())
 	vocab.Get("/", h.Vocabulary.List)
 	vocab.Get("/all", h.Vocabulary.ListAll)
+	vocab.Get("/weak", h.Vocabulary.ListWeak)
 	vocab.Post("/", h.Vocabulary.Create)
+	vocab.Post("/bulk", h.Vocabulary.BulkCreate)
 	vocab.Put("/:id", h.Vocabulary.Update)
 	vocab.Patch("/:id/memorized", h.Vocabulary.UpdateMemorized)
+	vocab.Post("/:id/review", h.Vocabulary.Review)
 	vocab.Delete("/:id", h.Vocabulary.Delete)
 
 	sessions := api.Group("/game-sessions", authMW.RequireAuth())
@@ -65,6 +69,10 @@ func Setup(app *fiber.App, h *Handlers, authMW *middleware.AuthMiddleware) {
 	settings := api.Group("/user-settings", authMW.RequireAuth())
 	settings.Get("/", h.UserSetting.Get)
 	settings.Put("/", h.UserSetting.Update)
+
+	profile := api.Group("/profile", authMW.RequireAuth())
+	profile.Get("/", h.UserSetting.GetProfile)
+	profile.Put("/", h.UserSetting.UpdateProfile)
 
 	tickets := api.Group("/tickets", authMW.RequireAuth())
 	tickets.Post("/", h.Ticket.Create)

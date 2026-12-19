@@ -138,3 +138,52 @@ func (h *VocabularyHandler) Delete(c *fiber.Ctx) error {
 
 	return response.OK(c, fiber.Map{"deleted": true})
 }
+
+func (h *VocabularyHandler) BulkCreate(c *fiber.Ctx) error {
+	userID := c.Locals(middleware.LocalUserID).(uuid.UUID)
+
+	var body struct {
+		Words []usecase.CreateVocabularyInput `json:"words"`
+	}
+	if err := c.BodyParser(&body); err != nil {
+		return response.Error(c, fiber.StatusBadRequest, "Invalid request body")
+	}
+
+	result, err := h.uc.BulkCreate(userID, body.Words)
+	if err != nil {
+		return response.Error(c, fiber.StatusBadRequest, err.Error())
+	}
+	return response.Created(c, result)
+}
+
+func (h *VocabularyHandler) ListWeak(c *fiber.Ctx) error {
+	userID := c.Locals(middleware.LocalUserID).(uuid.UUID)
+	limit, _ := strconv.Atoi(c.Query("limit", "30"))
+
+	vocabs, err := h.uc.GetWeakOrDueWords(userID, limit)
+	if err != nil {
+		return response.Error(c, fiber.StatusInternalServerError, err.Error())
+	}
+	return response.OK(c, vocabs)
+}
+
+func (h *VocabularyHandler) Review(c *fiber.Ctx) error {
+	userID := c.Locals(middleware.LocalUserID).(uuid.UUID)
+	id, err := uuid.Parse(c.Params("id"))
+	if err != nil {
+		return response.Error(c, fiber.StatusBadRequest, "Invalid vocabulary ID")
+	}
+
+	var body struct {
+		Correct bool `json:"correct"`
+	}
+	if err := c.BodyParser(&body); err != nil {
+		return response.Error(c, fiber.StatusBadRequest, "Invalid request body")
+	}
+
+	vocab, err := h.uc.RecordReview(id, userID, body.Correct)
+	if err != nil {
+		return response.Error(c, fiber.StatusBadRequest, err.Error())
+	}
+	return response.OK(c, vocab)
+}
