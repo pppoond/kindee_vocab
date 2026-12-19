@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
 
 	"kindee-vocab-backend/internal/model"
 
@@ -19,8 +20,13 @@ type Sender struct {
 }
 
 func NewSender(publicKey, privateKey, subject string) *Sender {
+	// webpush-go automatically prepends "mailto:" to Subscriber unless it starts with "https:".
+	// Passing "mailto:user@example.com" causes "mailto:mailto:..." which Apple Web Push rejects with 403 BadJwtToken.
+	subject = strings.TrimSpace(subject)
+	subject = strings.TrimPrefix(subject, "mailto:")
+	subject = strings.TrimPrefix(subject, "MAILTO:")
 	if subject == "" {
-		subject = "mailto:noreply@kindee-vocab.app"
+		subject = "noreply@kindee-vocab.app"
 	}
 	return &Sender{
 		publicKey:  publicKey,

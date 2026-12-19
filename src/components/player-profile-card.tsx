@@ -168,7 +168,7 @@ export function PlayerProfileCard() {
 
       {/* Pixel Profile & Avatar Picker Dialog */}
       <Dialog open={openModal} onOpenChange={setOpenModal}>
-        <DialogContent className="sm:max-w-lg rounded-3xl">
+        <DialogContent className="w-[calc(100vw-2rem)] sm:max-w-lg max-h-[82dvh] overflow-y-auto rounded-3xl p-5 sm:p-6">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-xl font-black">
               <Sparkles className="h-5 w-5 text-amber-500" />
@@ -193,7 +193,7 @@ export function PlayerProfileCard() {
 
             <div className="grid gap-2">
               <Label>เลือก Pixel Avatar</Label>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-3 gap-2 sm:gap-3">
                 {profile.avatars.map((av) => {
                   const selected = avatarId === av.id
                   return (
@@ -202,7 +202,7 @@ export function PlayerProfileCard() {
                       type="button"
                       disabled={!av.unlocked}
                       onClick={() => av.unlocked && setAvatarId(av.id)}
-                      className={`relative flex flex-col items-center gap-1.5 rounded-2xl border p-3 transition-all ${
+                      className={`relative flex flex-col items-center gap-1 rounded-2xl border p-2 sm:p-3 transition-all ${
                         selected
                           ? "border-amber-500 bg-amber-500/10 ring-2 ring-amber-500/30"
                           : av.unlocked
@@ -213,7 +213,7 @@ export function PlayerProfileCard() {
                       <img
                         src={av.image}
                         alt={av.name}
-                        className={`h-14 w-14 object-contain pixelated ${!av.unlocked ? "grayscale" : ""}`}
+                        className={`h-12 w-12 sm:h-14 sm:w-14 object-contain pixelated ${!av.unlocked ? "grayscale" : ""}`}
                       />
                       <span className="text-xs font-bold text-center line-clamp-1">{av.name}</span>
                       {!av.unlocked && (
