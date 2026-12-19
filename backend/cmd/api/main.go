@@ -84,8 +84,10 @@ func main() {
 
 	// 6. Fiber App
 	app := fiber.New(fiber.Config{
-		AppName:   "Kindee Vocab API",
-		BodyLimit: 10 * 1024 * 1024, // 10MB for image uploads
+		AppName:         "Kindee Vocab API",
+		BodyLimit:       10 * 1024 * 1024, // 10MB for image uploads
+		ReadBufferSize:  32 * 1024,        // 32KB to accommodate Vercel proxy headers + cookies (avoids HTTP 431)
+		WriteBufferSize: 32 * 1024,
 	})
 
 	app.Use(recover.New())
