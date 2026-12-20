@@ -5,7 +5,7 @@ import { apiClient } from "@/lib/api/client"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { ArrowLeft, Swords, BookOpen, Timer, ChevronRight, Layers, Pencil, Lock, Headphones, Brain, Trophy } from "lucide-react"
+import { ArrowLeft, Swords, BookOpen, Timer, ChevronRight, Layers, Pencil, Lock, Headphones, Brain, Trophy, FileText } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { AdBanner } from "@/components/ad-banner"
@@ -117,6 +117,18 @@ const LISTENING_MODE = {
   badgeColor: "border-sky-500/50 text-sky-400",
 }
 
+const FILL_BLANK_MODE = {
+  title: "Fill in the Blank",
+  description: "เลือกคำศัพท์ไปเติมในช่องว่างของประโยคภาษาอังกฤษ เลือกระดับ A1–C1 ได้! (เล่นฟรีได้เลย)",
+  href: "/games/fill-blank",
+  icon: FileText,
+  color: "from-amber-500/20 to-orange-500/20",
+  borderColor: "border-amber-500/30 hover:border-amber-500/60",
+  iconColor: "text-amber-400",
+  badge: "PUBLIC",
+  badgeColor: "border-amber-500/50 text-amber-400",
+}
+
 const SRS_REVIEW_MODE = {
   title: "Weak Words (SRS)",
   description: "ทบทวนคำศัพท์ที่ตอบผิดบ่อยด้วยระบบเว้นระยะจำ (Spaced Repetition) พร้อมรับ +8 XP!",
@@ -129,7 +141,7 @@ const SRS_REVIEW_MODE = {
   badgeColor: "border-rose-500/50 text-rose-400",
 }
 
-const ALL_MODES = [LISTENING_MODE, PUBLIC_VERB_MODE, OXFORD_MODE, SRS_REVIEW_MODE, ...GAME_MODES]
+const ALL_MODES = [FILL_BLANK_MODE, LISTENING_MODE, PUBLIC_VERB_MODE, OXFORD_MODE, SRS_REVIEW_MODE, ...GAME_MODES]
 
 export default function GamesPage() {
   const [isLoggedIn, setIsLoggedIn] = useState(false)
