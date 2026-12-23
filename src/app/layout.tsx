@@ -85,9 +85,11 @@ export const metadata: Metadata = {
     },
   },
   icons: {
-    icon: "/assets/logos/logo.png",
-    shortcut: "/assets/logos/logo.png",
-    apple: "/assets/logos/logo.png",
+    icon: [
+      { url: "/assets/logos/book-icon.png", type: "image/png", sizes: "512x512" },
+    ],
+    shortcut: "/assets/logos/book-icon.png",
+    apple: "/assets/logos/book-icon.png",
   },
 };
 
