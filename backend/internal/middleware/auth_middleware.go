@@ -3,6 +3,7 @@ package middleware
 import (
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"net/url"
 	"sort"
 	"strconv"
@@ -26,6 +27,7 @@ const (
 
 type AuthMiddleware struct {
 	authClient      *supabase.AuthClient
+	jwtVerifier     *supabase.JWTVerifier
 	userSettingRepo repository.UserSettingRepository
 	cfg             *config.Config
 }
@@ -37,9 +39,26 @@ func NewAuthMiddleware(
 ) *AuthMiddleware {
 	return &AuthMiddleware{
 		authClient:      authClient,
+		jwtVerifier:     supabase.NewJWTVerifier(cfg.SupabaseURL),
 		userSettingRepo: userSettingRepo,
 		cfg:             cfg,
 	}
+}
+
+// verifyAccessToken verifies the JWT locally via cached Supabase JWKS (<0.1ms, 0 network calls),
+// falling back to remote Supabase Auth only if JWKS cannot handle the token algorithm.
+func (m *AuthMiddleware) verifyAccessToken(token string) (*supabase.AuthUser, error) {
+	user, err := m.jwtVerifier.Verify(token)
+	if err == nil && user != nil {
+		return user, nil
+	}
+	if errors.Is(err, supabase.ErrJWTExpired) {
+		return nil, err
+	}
+	if errors.Is(err, supabase.ErrJWTVerifierFallback) {
+		return m.authClient.GetUser(token)
+	}
+	return nil, err
 }
 
 func (m *AuthMiddleware) extractToken(c *fiber.Ctx) string {
@@ -170,10 +189,10 @@ func (m *AuthMiddleware) setSessionCookies(c *fiber.Ctx, session *supabase.Sessi
 }
 
 func (m *AuthMiddleware) verifyOrRefresh(c *fiber.Ctx) (*supabase.AuthUser, string, error) {
-	// 1. Standard Go API cookie / Bearer token
+	// 1. Standard Go API cookie / Bearer token (verified locally via cached JWKS)
 	token := m.extractToken(c)
 	if token != "" {
-		user, err := m.authClient.GetUser(token)
+		user, err := m.verifyAccessToken(token)
 		if err == nil && user != nil {
 			return user, token, nil
 		}
@@ -188,7 +207,7 @@ func (m *AuthMiddleware) verifyOrRefresh(c *fiber.Ctx) (*supabase.AuthUser, stri
 			if session.User != nil {
 				return session.User, session.AccessToken, nil
 			}
-			user, err := m.authClient.GetUser(session.AccessToken)
+			user, err := m.verifyAccessToken(session.AccessToken)
 			if err == nil && user != nil {
 				return user, session.AccessToken, nil
 			}
@@ -198,7 +217,7 @@ func (m *AuthMiddleware) verifyOrRefresh(c *fiber.Ctx) (*supabase.AuthUser, stri
 	// 3. Seamless migration: read legacy @supabase/ssr cookie (sb-<ref>-auth-token)
 	legacyAccess, legacyRefresh := extractLegacySupabaseCookies(c)
 	if legacyAccess != "" {
-		if user, err := m.authClient.GetUser(legacyAccess); err == nil && user != nil {
+		if user, err := m.verifyAccessToken(legacyAccess); err == nil && user != nil {
 			m.setSessionCookies(c, &supabase.SessionResponse{
 				AccessToken:  legacyAccess,
 				RefreshToken: legacyRefresh,
@@ -214,7 +233,7 @@ func (m *AuthMiddleware) verifyOrRefresh(c *fiber.Ctx) (*supabase.AuthUser, stri
 			if session.User != nil {
 				return session.User, session.AccessToken, nil
 			}
-			if user, err := m.authClient.GetUser(session.AccessToken); err == nil && user != nil {
+			if user, err := m.verifyAccessToken(session.AccessToken); err == nil && user != nil {
 				return user, session.AccessToken, nil
 			}
 		}

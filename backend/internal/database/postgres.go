@@ -38,9 +38,9 @@ func Connect(databaseURL string, appEnv string) (*gorm.DB, error) {
 		return nil, fmt.Errorf("failed to obtain underlying sql.DB: %w", err)
 	}
 
-	// Connection pool tuned for Supabase Session Pooler
-	sqlDB.SetMaxIdleConns(5)
-	sqlDB.SetMaxOpenConns(20)
+	// Connection pool tuned safely under Supabase Free Session Pooler (~15 max clients)
+	sqlDB.SetMaxIdleConns(4)
+	sqlDB.SetMaxOpenConns(12)
 	sqlDB.SetConnMaxLifetime(30 * time.Minute)
 	sqlDB.SetConnMaxIdleTime(5 * time.Minute)
 
