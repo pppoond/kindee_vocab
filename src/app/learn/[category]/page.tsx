@@ -155,29 +155,13 @@ export default async function LearnCategoryPage({
   );
 }
 
-import { unstable_cache } from 'next/cache';
-
-const getCachedVocab = unstable_cache(
-  async (category: string) => {
-    const res = await serverApi.getPublicWords(category);
-    if (!res.success || !res.data || res.data.length === 0) {
-      // Throw so unstable_cache does NOT poison the cache with [] for 10 minutes
-      throw new Error(res.error || "Empty public words response");
-    }
-    return res.data;
-  },
-  ['vocab-list-cache'],
-  { revalidate: 600, tags: ['vocab'] } // 600 seconds = 10 minutes
-);
-
-// Server Component for fetching vocabulary asynchronously
+// Server Component for fetching vocabulary directly from Go API (cached in-memory on Go API)
 async function VocabFetcher({ category }: { category: string }) {
-  let allWords: any[] = [];
-  try {
-    allWords = await getCachedVocab(category);
-  } catch (err) {
-    console.error("Error fetching public words (will recover on client):", err);
+  const res = await serverApi.getPublicWords(category);
+  const allWords = res.success && res.data ? res.data : [];
+  if (!res.success) {
+    console.error("Error fetching public words (will recover on client):", res.error);
   }
-  return <VocabListClient words={allWords || []} category={category} />;
+  return <VocabListClient words={allWords} category={category} />;
 }
 
