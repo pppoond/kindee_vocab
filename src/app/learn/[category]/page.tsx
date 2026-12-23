@@ -124,9 +124,34 @@ export default async function LearnCategoryPage({
   }
 
   const { displayCategory, pageDescription } = getCategoryInfo(category);
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://kindee-vocab.vercel.app';
+  const pageUrl = `${baseUrl}/learn/${encodeURIComponent(category)}`;
+
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: "หน้าแรก",
+        item: baseUrl,
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: `คลังคำศัพท์ ${displayCategory}`,
+        item: pageUrl,
+      },
+    ],
+  };
 
   return (
     <div className="min-h-screen">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
       {/* Navigation & Back Buttons */}
       <header className="sticky top-0 z-50 bg-white/80 dark:bg-black/80 backdrop-blur-md border-b mb-8 shadow-sm">
         <div className="container mx-auto max-w-5xl px-4 py-3 md:px-8 flex justify-between items-center gap-4">
