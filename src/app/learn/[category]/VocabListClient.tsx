@@ -52,7 +52,10 @@ type Props = {
   category: string
 }
 
-export function VocabListClient({ words, category }: Props) {
+export function VocabListClient({ words: initialWords, category }: Props) {
+  const [words, setWords] = useState<PublicWord[]>(initialWords)
+  const [fallbackLoading, setFallbackLoading] = useState(initialWords.length === 0)
+  const [fallbackFailed, setFallbackFailed] = useState(false)
   const [search, setSearch] = useState('')
   const [activeLetter, setActiveLetter] = useState<string | null>(null)
   const [activeType, setActiveType] = useState<string>("all")
@@ -67,6 +70,33 @@ export function VocabListClient({ words, category }: Props) {
   const ITEMS_PER_PAGE = 50
 
   const { showAlert } = useAlert()
+
+  const loadFallbackWords = async () => {
+    setFallbackLoading(true)
+    setFallbackFailed(false)
+    try {
+      const res = await apiClient.getPublicWords({ category })
+      if (res.success && res.data && res.data.length > 0) {
+        setWords(res.data)
+      } else {
+        setFallbackFailed(true)
+      }
+    } catch {
+      setFallbackFailed(true)
+    } finally {
+      setFallbackLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    if (initialWords.length > 0) {
+      setWords(initialWords)
+      setFallbackLoading(false)
+      setFallbackFailed(false)
+    } else {
+      loadFallbackWords()
+    }
+  }, [initialWords, category])
 
   useEffect(() => {
     const checkUser = async () => {
@@ -456,11 +486,23 @@ export function VocabListClient({ words, category }: Props) {
         )})}
       </div>
 
-      {filteredWords.length === 0 && (
+      {fallbackLoading && words.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-20 text-muted-foreground gap-3">
+          <Loader2 className="h-8 w-8 animate-spin text-amber-500" />
+          <p className="text-sm font-medium">กำลังโหลดรายการคำศัพท์...</p>
+        </div>
+      ) : fallbackFailed && words.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-20 text-muted-foreground gap-3">
+          <p className="text-sm">โหลดข้อมูลคำศัพท์ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง</p>
+          <Button variant="outline" size="sm" onClick={loadFallbackWords} className="rounded-full px-6">
+            ลองโหลดใหม่
+          </Button>
+        </div>
+      ) : filteredWords.length === 0 ? (
         <div className="text-center py-20 text-muted-foreground">
           ไม่พบคำศัพท์ที่ค้นหา
         </div>
-      )}
+      ) : null}
 
       {paginatedWords.length < filteredWords.length && (
         <div className="mt-8 text-center">

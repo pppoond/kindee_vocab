@@ -34,32 +34,47 @@ async function serverRequest<T>(
     }
   }
 
-  try {
-    const res = await fetch(`${SERVER_API_BASE_URL}${path}`, {
-      ...options,
-      headers,
-      cache: options.cache ?? "no-store",
-    })
+  const maxAttempts = !includeAuthCookies && (!options.method || options.method === "GET") ? 2 : 1
 
-    const json: APIEnvelope<T> = await res.json().catch(() => ({
-      success: false,
-      error: `HTTP ${res.status}`,
-    }))
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const res = await fetch(`${SERVER_API_BASE_URL}${path}`, {
+        ...options,
+        headers,
+        cache: options.cache ?? "no-store",
+        signal: options.signal ?? AbortSignal.timeout(12000),
+      })
 
-    if (!res.ok || !json.success) {
+      const json: APIEnvelope<T> = await res.json().catch(() => ({
+        success: false,
+        error: `HTTP ${res.status}`,
+      }))
+
+      if (!res.ok || !json.success) {
+        if (attempt < maxAttempts && res.status >= 500) {
+          await new Promise((r) => setTimeout(r, 300))
+          continue
+        }
+        return {
+          success: false,
+          error: json.error || `Request failed with status ${res.status}`,
+        }
+      }
+
+      return json
+    } catch (err: any) {
+      if (attempt < maxAttempts) {
+        await new Promise((r) => setTimeout(r, 300))
+        continue
+      }
       return {
         success: false,
-        error: json.error || `Request failed with status ${res.status}`,
+        error: err?.message || "Failed to reach API server",
       }
     }
-
-    return json
-  } catch (err: any) {
-    return {
-      success: false,
-      error: err?.message || "Failed to reach API server",
-    }
   }
+
+  return { success: false, error: "Failed to reach API server" }
 }
 
 export const serverApi = {

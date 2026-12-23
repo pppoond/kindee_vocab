@@ -160,9 +160,9 @@ import { unstable_cache } from 'next/cache';
 const getCachedVocab = unstable_cache(
   async (category: string) => {
     const res = await serverApi.getPublicWords(category);
-    if (!res.success || !res.data) {
-      console.error("Error fetching public words:", res.error);
-      return [];
+    if (!res.success || !res.data || res.data.length === 0) {
+      // Throw so unstable_cache does NOT poison the cache with [] for 10 minutes
+      throw new Error(res.error || "Empty public words response");
     }
     return res.data;
   },
@@ -172,7 +172,12 @@ const getCachedVocab = unstable_cache(
 
 // Server Component for fetching vocabulary asynchronously
 async function VocabFetcher({ category }: { category: string }) {
-  const allWords = await getCachedVocab(category);
+  let allWords: any[] = [];
+  try {
+    allWords = await getCachedVocab(category);
+  } catch (err) {
+    console.error("Error fetching public words (will recover on client):", err);
+  }
   return <VocabListClient words={allWords || []} category={category} />;
 }
 
