@@ -37,3 +37,16 @@ func (h *PublicWordHandler) GetWords(c *fiber.Ctx) error {
 	}
 	return response.OK(c, words)
 }
+
+func (h *PublicWordHandler) LookupWord(c *fiber.Ctx) error {
+	word := c.Query("word", "")
+	if word == "" {
+		return response.Error(c, fiber.StatusBadRequest, "word query parameter is required")
+	}
+
+	result, err := h.uc.LookupWord(word)
+	if err != nil {
+		return response.Error(c, fiber.StatusBadRequest, err.Error())
+	}
+	return response.OK(c, result)
+}

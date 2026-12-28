@@ -45,6 +45,7 @@ func Setup(app *fiber.App, h *Handlers, authMW *middleware.AuthMiddleware) {
 	pub := api.Group("/public")
 	pub.Get("/tags", h.PublicWord.GetTags)
 	pub.Get("/words", h.PublicWord.GetWords)
+	pub.Get("/lookup", h.PublicWord.LookupWord)
 
 	api.Get("/blogs", h.Blog.ListPublished)
 	api.Get("/stories", h.Story.ListPublished)

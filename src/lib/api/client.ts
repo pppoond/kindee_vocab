@@ -52,6 +52,16 @@ export type LeaderboardEntry = {
   current_streak: number
 }
 
+export type WordLookupResult = {
+  word: string
+  queried: string
+  type: string
+  meaning: string
+  example: string
+  cefr_level?: string
+  source: "word_bank" | "translate" | "not_found"
+}
+
 export type StoryVocabHighlight = {
   word: string
   type: string
@@ -327,6 +337,11 @@ export const apiClient = {
     const query = qs.toString()
     return request<any[]>(`/public/words${query ? `?${query}` : ""}`)
   },
+
+  lookupWord: (word: string) =>
+    request<WordLookupResult>(
+      `/public/lookup?word=${encodeURIComponent(word)}`
+    ),
 
   // Blogs
   getPublishedBlogs: () => request<any[]>("/blogs"),

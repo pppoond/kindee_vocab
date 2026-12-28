@@ -1,10 +1,15 @@
 package usecase
 
 import (
+	"encoding/json"
 	"fmt"
+	"io"
+	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 
 	"kindee-vocab-backend/internal/model"
 	"kindee-vocab-backend/internal/repository"
@@ -13,11 +18,14 @@ import (
 const (
 	publicWordCacheTTL     = 10 * time.Minute
 	publicWordCacheMaxKeys = 64
+	lookupCacheTTL         = 24 * time.Hour
+	lookupCacheMaxKeys     = 2000
 )
 
 type PublicWordUsecase interface {
 	GetTags() ([]model.PublicTag, error)
 	GetWords(category string, hasV2V3 bool, cefrLevel string, limit int) ([]model.PublicWord, error)
+	LookupWord(rawWord string) (*model.WordLookupResult, error)
 }
 
 type cachedTags struct {
@@ -30,17 +38,26 @@ type cachedWords struct {
 	expiresAt time.Time
 }
 
+type cachedLookup struct {
+	data      *model.WordLookupResult
+	expiresAt time.Time
+}
+
 type publicWordUsecase struct {
-	repo       repository.PublicWordRepository
-	mu         sync.RWMutex
-	tagsCache  *cachedTags
-	wordsCache map[string]cachedWords
+	repo        repository.PublicWordRepository
+	httpClient  *http.Client
+	mu          sync.RWMutex
+	tagsCache   *cachedTags
+	wordsCache  map[string]cachedWords
+	lookupCache map[string]cachedLookup
 }
 
 func NewPublicWordUsecase(repo repository.PublicWordRepository) PublicWordUsecase {
 	return &publicWordUsecase{
-		repo:       repo,
-		wordsCache: make(map[string]cachedWords),
+		repo:        repo,
+		httpClient:  &http.Client{Timeout: 5 * time.Second},
+		wordsCache:  make(map[string]cachedWords),
+		lookupCache: make(map[string]cachedLookup),
 	}
 }
 
@@ -106,7 +123,6 @@ func (u *publicWordUsecase) GetWords(category string, hasV2V3 bool, cefrLevel st
 	if len(words) > 0 {
 		u.mu.Lock()
 		if len(u.wordsCache) >= publicWordCacheMaxKeys {
-			// Evict expired entries first, or reset map if still full
 			for k, v := range u.wordsCache {
 				if now.After(v.expiresAt) {
 					delete(u.wordsCache, k)
@@ -124,4 +140,193 @@ func (u *publicWordUsecase) GetWords(category string, hasV2V3 bool, cefrLevel st
 	}
 
 	return words, nil
+}
+
+func normalizeLookupWord(raw string) string {
+	s := strings.TrimSpace(raw)
+	s = strings.TrimFunc(s, func(r rune) bool {
+		return !unicode.IsLetter(r) && r != '-' && r != '\''
+	})
+	return strings.ToLower(s)
+}
+
+// buildLookupCandidates generates base-word candidates for common English inflections
+func buildLookupCandidates(word string) []string {
+	seen := map[string]bool{}
+	var list []string
+	add := func(w string) {
+		w = strings.TrimSpace(w)
+		if len(w) < 2 || seen[w] {
+			return
+		}
+		seen[w] = true
+		list = append(list, w)
+	}
+
+	add(word)
+
+	// Handle possessive ('s)
+	if strings.HasSuffix(word, "'s") || strings.HasSuffix(word, "’s") {
+		add(strings.TrimSuffix(strings.TrimSuffix(word, "'s"), "’s"))
+	}
+
+	// Plurals & 3rd person singular
+	if strings.HasSuffix(word, "ies") && len(word) > 4 {
+		add(word[:len(word)-3] + "y")
+	}
+	if strings.HasSuffix(word, "es") && len(word) > 3 {
+		add(word[:len(word)-2])
+		add(word[:len(word)-1])
+	}
+	if strings.HasSuffix(word, "s") && len(word) > 3 && !strings.HasSuffix(word, "ss") {
+		add(word[:len(word)-1])
+	}
+
+	// Past tense (-ed / -ied / doubled consonant)
+	if strings.HasSuffix(word, "ied") && len(word) > 4 {
+		add(word[:len(word)-3] + "y")
+	}
+	if strings.HasSuffix(word, "ed") && len(word) > 3 {
+		stem := word[:len(word)-2]
+		add(stem)
+		add(stem + "e")
+		if len(stem) >= 3 && stem[len(stem)-1] == stem[len(stem)-2] {
+			add(stem[:len(stem)-1])
+		}
+	}
+
+	// Present participle (-ing / doubled consonant)
+	if strings.HasSuffix(word, "ing") && len(word) > 4 {
+		stem := word[:len(word)-3]
+		add(stem)
+		add(stem + "e")
+		if len(stem) >= 3 && stem[len(stem)-1] == stem[len(stem)-2] {
+			add(stem[:len(stem)-1])
+		}
+	}
+
+	// Comparatives & adverbs
+	if strings.HasSuffix(word, "ly") && len(word) > 4 {
+		add(word[:len(word)-2])
+	}
+	if strings.HasSuffix(word, "er") && len(word) > 4 {
+		add(word[:len(word)-2])
+		add(word[:len(word)-1])
+	}
+	if strings.HasSuffix(word, "est") && len(word) > 5 {
+		add(word[:len(word)-3])
+		add(word[:len(word)-2])
+	}
+
+	return list
+}
+
+func (u *publicWordUsecase) translateFallbackENToTH(word string) string {
+	endpoint := "https://api.mymemory.translated.net/get?q=" + url.QueryEscape(word) + "&langpair=en|th"
+	resp, err := u.httpClient.Get(endpoint)
+	if err != nil {
+		return ""
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return ""
+	}
+
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 16*1024))
+	if err != nil {
+		return ""
+	}
+
+	var parsed struct {
+		ResponseData struct {
+			TranslatedText string `json:"translatedText"`
+		} `json:"responseData"`
+	}
+	if err := json.Unmarshal(body, &parsed); err != nil {
+		return ""
+	}
+
+	translated := strings.TrimSpace(parsed.ResponseData.TranslatedText)
+	if translated == "" || strings.EqualFold(translated, word) {
+		return ""
+	}
+	return translated
+}
+
+func (u *publicWordUsecase) LookupWord(rawWord string) (*model.WordLookupResult, error) {
+	cleaned := normalizeLookupWord(rawWord)
+	if cleaned == "" {
+		return nil, fmt.Errorf("word is required")
+	}
+
+	now := time.Now()
+	u.mu.RLock()
+	cached, ok := u.lookupCache[cleaned]
+	u.mu.RUnlock()
+	if ok && now.Before(cached.expiresAt) && cached.data != nil {
+		return cached.data, nil
+	}
+
+	var result *model.WordLookupResult
+
+	// Layer 1: Look up in our 5,000+ public_word_bank (with inflection + irregular v2/v3 matching)
+	candidates := buildLookupCandidates(cleaned)
+	if found, err := u.repo.LookupWord(candidates); err == nil && found != nil {
+		wType := ""
+		if found.Type != nil {
+			wType = *found.Type
+		}
+		ex := ""
+		if found.Example != nil {
+			ex = *found.Example
+		}
+		cefr := ""
+		if found.CEFRLevel != nil {
+			cefr = *found.CEFRLevel
+		}
+		result = &model.WordLookupResult{
+			Word:      found.Word,
+			Queried:   cleaned,
+			Type:      wType,
+			Meaning:   found.Meaning,
+			Example:   ex,
+			CEFRLevel: cefr,
+			Source:    "word_bank",
+		}
+	}
+
+	// Layer 2: Free EN -> TH translation fallback for words outside the 5,000 word bank
+	if result == nil {
+		meaning := u.translateFallbackENToTH(cleaned)
+		if meaning != "" {
+			result = &model.WordLookupResult{
+				Word:    cleaned,
+				Queried: cleaned,
+				Type:    "",
+				Meaning: meaning,
+				Example: "",
+				Source:  "translate",
+			}
+		} else {
+			return &model.WordLookupResult{
+				Word:    cleaned,
+				Queried: cleaned,
+				Meaning: "",
+				Source:  "not_found",
+			}, nil
+		}
+	}
+
+	// Cache successful lookup in RAM
+	u.mu.Lock()
+	if len(u.lookupCache) >= lookupCacheMaxKeys {
+		u.lookupCache = make(map[string]cachedLookup)
+	}
+	u.lookupCache[cleaned] = cachedLookup{
+		data:      result,
+		expiresAt: now.Add(lookupCacheTTL),
+	}
+	u.mu.Unlock()
+
+	return result, nil
 }

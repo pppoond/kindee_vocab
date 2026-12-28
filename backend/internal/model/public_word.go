@@ -23,3 +23,13 @@ type PublicWord struct {
 func (PublicWord) TableName() string {
 	return "public_word_bank"
 }
+
+type WordLookupResult struct {
+	Word      string `json:"word"`
+	Queried   string `json:"queried"`
+	Type      string `json:"type"`
+	Meaning   string `json:"meaning"`
+	Example   string `json:"example"`
+	CEFRLevel string `json:"cefr_level,omitempty"`
+	Source    string `json:"source"`
+}
