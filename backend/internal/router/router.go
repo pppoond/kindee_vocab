@@ -12,6 +12,7 @@ type Handlers struct {
 	Vocabulary    *handler.VocabularyHandler
 	GameSession   *handler.GameSessionHandler
 	Blog          *handler.BlogHandler
+	Story         *handler.StoryHandler
 	Ticket        *handler.TicketHandler
 	UserSetting   *handler.UserSettingHandler
 	PublicWord    *handler.PublicWordHandler
@@ -46,6 +47,8 @@ func Setup(app *fiber.App, h *Handlers, authMW *middleware.AuthMiddleware) {
 	pub.Get("/words", h.PublicWord.GetWords)
 
 	api.Get("/blogs", h.Blog.ListPublished)
+	api.Get("/stories", h.Story.ListPublished)
+	api.Get("/stories/:slug", h.Story.GetBySlug)
 	api.Get("/banners", h.Banner.ListByPosition)
 	api.Get("/system-settings", h.SystemSetting.GetPublic)
 	api.Get("/leaderboard", h.UserSetting.GetLeaderboard)
@@ -94,6 +97,11 @@ func Setup(app *fiber.App, h *Handlers, authMW *middleware.AuthMiddleware) {
 	admin.Post("/blogs", h.Blog.Create)
 	admin.Put("/blogs/:id", h.Blog.Update)
 	admin.Delete("/blogs/:id", h.Blog.Delete)
+
+	admin.Get("/stories", h.Story.ListAllAdmin)
+	admin.Post("/stories", h.Story.Create)
+	admin.Put("/stories/:id", h.Story.Update)
+	admin.Delete("/stories/:id", h.Story.Delete)
 
 	admin.Get("/tickets", h.Ticket.ListAllAdmin)
 	admin.Patch("/tickets/:id/resolve", h.Ticket.Resolve)

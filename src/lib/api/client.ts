@@ -52,6 +52,31 @@ export type LeaderboardEntry = {
   current_streak: number
 }
 
+export type StoryVocabHighlight = {
+  word: string
+  type: string
+  meaning: string
+  example: string
+}
+
+export type StoryItem = {
+  id: string
+  slug: string
+  title: string
+  title_th: string
+  summary: string
+  summary_th: string
+  content: string
+  content_th: string
+  level: string
+  category: string
+  reading_time_minutes: number
+  vocab_highlights: StoryVocabHighlight[]
+  is_published: boolean
+  created_at: string
+  updated_at: string
+}
+
 async function request<T>(
   path: string,
   options: RequestInit = {}
@@ -320,6 +345,64 @@ export const apiClient = {
 
   deleteBlog: (id: string) =>
     request<{ deleted: boolean }>(`/admin/blogs/${id}`, {
+      method: "DELETE",
+    }),
+
+  // Stories
+  getPublishedStories: (params?: { category?: string; level?: string }) => {
+    const qs = new URLSearchParams()
+    if (params?.category) qs.set("category", params.category)
+    if (params?.level) qs.set("level", params.level)
+    const query = qs.toString()
+    return request<StoryItem[]>(`/stories${query ? `?${query}` : ""}`)
+  },
+
+  getStoryBySlug: (slug: string) =>
+    request<StoryItem>(`/stories/${encodeURIComponent(slug)}`),
+
+  createStory: (payload: {
+    slug?: string
+    title: string
+    title_th: string
+    summary: string
+    summary_th: string
+    content: string
+    content_th: string
+    level: string
+    category: string
+    reading_time_minutes: number
+    vocab_highlights: StoryVocabHighlight[]
+    is_published?: boolean
+  }) =>
+    request<StoryItem>("/admin/stories", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  updateStory: (
+    id: string,
+    payload: Partial<{
+      slug: string
+      title: string
+      title_th: string
+      summary: string
+      summary_th: string
+      content: string
+      content_th: string
+      level: string
+      category: string
+      reading_time_minutes: number
+      vocab_highlights: StoryVocabHighlight[]
+      is_published: boolean
+    }>
+  ) =>
+    request<StoryItem>(`/admin/stories/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
+
+  deleteStory: (id: string) =>
+    request<{ deleted: boolean }>(`/admin/stories/${id}`, {
       method: "DELETE",
     }),
 

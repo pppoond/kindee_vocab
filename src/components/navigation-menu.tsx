@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react"
 import { apiClient } from "@/lib/api/client"
 import Link from "next/link"
-import { Menu, Home, LifeBuoy, X, LayoutDashboard, Heart } from "lucide-react"
+import { Menu, Home, LifeBuoy, X, LayoutDashboard, Heart, BookOpen } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { TicketModal } from "./ticket-modal"
@@ -64,6 +64,11 @@ export function NavigationMenu() {
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
+                <Link href="/stories" className="w-full cursor-pointer">
+                  <BookOpen className="mr-2 h-4 w-4 text-amber-500" /> เรื่องสั้นฝึกอ่าน
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
                 <Link href="/donate" className="w-full cursor-pointer">
                   <Heart className="mr-2 h-4 w-4" /> Support
                 </Link>
@@ -106,6 +111,14 @@ export function NavigationMenu() {
                 >
                   <LayoutDashboard className="h-5 w-5" />
                   Dashboard
+                </Link>
+                <Link 
+                  href="/stories" 
+                  className="flex items-center gap-2 text-lg font-medium hover:text-amber-500 transition-colors"
+                  onClick={() => setIsSheetOpen(false)}
+                >
+                  <BookOpen className="h-5 w-5 text-amber-500" />
+                  เรื่องสั้นฝึกอ่าน
                 </Link>
                 <Link 
                   href="/donate" 

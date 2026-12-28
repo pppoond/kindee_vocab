@@ -115,6 +115,9 @@ export function LandingClient() {
           <div className="hidden lg:flex items-center gap-7 text-sm font-semibold text-zinc-600 dark:text-zinc-300">
             <Link href="#features" className="hover:text-amber-500 transition-colors">ฟีเจอร์</Link>
             <Link href="/learn/oxford3000" className="hover:text-amber-500 transition-colors">คลังศัพท์</Link>
+            <Link href="/stories" className="hover:text-amber-500 transition-colors flex items-center gap-1">
+              <BookOpen className="h-3.5 w-3.5 text-amber-500" /> เรื่องสั้น
+            </Link>
             <Link href="/games" className="hover:text-amber-500 transition-colors">มินิเกม</Link>
             <Link href="/leaderboard" className="hover:text-amber-500 transition-colors flex items-center gap-1">
               <Trophy className="h-3.5 w-3.5 text-amber-500" /> Leaderboard
@@ -163,6 +166,7 @@ export function LandingClient() {
             {[
               { href: "#features", label: "ฟีเจอร์ทั้งหมด" },
               { href: "/learn/oxford3000", label: "คลังศัพท์ 4,900+ คำ" },
+              { href: "/stories", label: "เรื่องสั้นฝึกอ่าน (Stories)" },
               { href: "/games", label: "มินิเกมทั้งหมด" },
               { href: "/leaderboard", label: "Weekly Leaderboard" },
               { href: "/learn/irregular-verbs", label: "กริยา 3 ช่อง" },

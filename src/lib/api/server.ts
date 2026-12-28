@@ -1,5 +1,5 @@
 import { cookies } from "next/headers"
-import type { APIEnvelope, AuthUser } from "./client"
+import type { APIEnvelope, AuthUser, StoryItem } from "./client"
 
 const SERVER_API_BASE_URL =
   process.env.API_URL ||
@@ -92,8 +92,30 @@ export const serverApi = {
       false
     ),
 
+  // Public Stories
+  getPublishedStories: (params?: { category?: string; level?: string }) => {
+    const qs = new URLSearchParams()
+    if (params?.category) qs.set("category", params.category)
+    if (params?.level) qs.set("level", params.level)
+    const query = qs.toString()
+    return serverRequest<StoryItem[]>(
+      `/stories${query ? `?${query}` : ""}`,
+      {},
+      false
+    )
+  },
+
+  getStoryBySlug: (slug: string) =>
+    serverRequest<StoryItem>(
+      `/stories/${encodeURIComponent(slug)}`,
+      {},
+      false
+    ),
+
   // Admin
   getAdminBlogs: () => serverRequest<any[]>("/admin/blogs"),
+
+  getAdminStories: () => serverRequest<StoryItem[]>("/admin/stories"),
 
   getAdminTickets: () => serverRequest<any[]>("/admin/tickets"),
 

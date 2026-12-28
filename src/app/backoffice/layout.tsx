@@ -1,7 +1,7 @@
 import { serverApi } from "@/lib/api/server"
 import { redirect } from "next/navigation"
 import Link from "next/link"
-import { LayoutDashboard, LifeBuoy, ArrowLeft, Menu, Newspaper } from "lucide-react"
+import { LayoutDashboard, LifeBuoy, ArrowLeft, Menu, Newspaper, BookOpen } from "lucide-react"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
@@ -29,6 +29,7 @@ export default async function BackofficeLayout({
   const navLinks = [
     { name: "Tickets", href: "/backoffice/tickets", icon: LifeBuoy },
     { name: "Blogs & Announcements", href: "/backoffice/blogs", icon: Newspaper },
+    { name: "Stories", href: "/backoffice/stories", icon: BookOpen },
   ]
 
   return (

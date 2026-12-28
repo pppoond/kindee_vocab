@@ -43,6 +43,7 @@ func main() {
 	vocabRepo := repository.NewVocabularyRepository(db)
 	gameSessionRepo := repository.NewGameSessionRepository(db)
 	blogRepo := repository.NewBlogRepository(db)
+	storyRepo := repository.NewStoryRepository(db)
 	ticketRepo := repository.NewTicketRepository(db)
 	userSettingRepo := repository.NewUserSettingRepository(db)
 	publicWordRepo := repository.NewPublicWordRepository(db)
@@ -64,6 +65,7 @@ func main() {
 	vocabUC := usecase.NewVocabularyUsecase(vocabRepo, userSettingRepo)
 	gameSessionUC := usecase.NewGameSessionUsecase(gameSessionRepo, userSettingRepo, vocabRepo)
 	blogUC := usecase.NewBlogUsecase(blogRepo)
+	storyUC := usecase.NewStoryUsecase(storyRepo)
 	ticketUC := usecase.NewTicketUsecase(ticketRepo, systemSettingRepo, storageClient)
 	userSettingUC := usecase.NewUserSettingUsecase(userSettingRepo)
 	publicWordUC := usecase.NewPublicWordUsecase(publicWordRepo)
@@ -80,6 +82,7 @@ func main() {
 		Vocabulary:    handler.NewVocabularyHandler(vocabUC),
 		GameSession:   handler.NewGameSessionHandler(gameSessionUC),
 		Blog:          handler.NewBlogHandler(blogUC),
+		Story:         handler.NewStoryHandler(storyUC),
 		Ticket:        handler.NewTicketHandler(ticketUC),
 		UserSetting:   handler.NewUserSettingHandler(userSettingUC),
 		PublicWord:    handler.NewPublicWordHandler(publicWordUC),
