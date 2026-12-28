@@ -2,6 +2,7 @@ package handler
 
 import (
 	"strconv"
+	"strings"
 
 	"kindee-vocab-backend/internal/usecase"
 	"kindee-vocab-backend/pkg/response"
@@ -39,7 +40,7 @@ func (h *PublicWordHandler) GetWords(c *fiber.Ctx) error {
 }
 
 func (h *PublicWordHandler) LookupWord(c *fiber.Ctx) error {
-	word := c.Query("word", "")
+	word := strings.Clone(c.Query("word", ""))
 	if word == "" {
 		return response.Error(c, fiber.StatusBadRequest, "word query parameter is required")
 	}

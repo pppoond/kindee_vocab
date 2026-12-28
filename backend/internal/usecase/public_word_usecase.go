@@ -147,7 +147,7 @@ func normalizeLookupWord(raw string) string {
 	s = strings.TrimFunc(s, func(r rune) bool {
 		return !unicode.IsLetter(r) && r != '-' && r != '\''
 	})
-	return strings.ToLower(s)
+	return strings.Clone(strings.ToLower(s))
 }
 
 // buildLookupCandidates generates base-word candidates for common English inflections
