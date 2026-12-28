@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { apiClient } from "@/lib/api/client"
+import { apiClient, type StoryItem } from "@/lib/api/client"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { ThemeToggle } from "@/components/theme-toggle"
@@ -24,6 +24,7 @@ import {
   CheckCircle2,
   PackagePlus,
   Smartphone,
+  Clock,
 } from "lucide-react"
 
 const MINI_DEMO_QUESTIONS = [
@@ -52,11 +53,13 @@ const CATEGORIES = [
   { slug: "toeic", label: "TOEIC", desc: "380+ ศัพท์ออกสอบบ่อย", color: "border-blue-500/30 hover:border-blue-500 bg-blue-500/5" },
   { slug: "business", label: "Business", desc: "150+ ศัพท์ทำงาน & ธุรกิจ", color: "border-violet-500/30 hover:border-violet-500 bg-violet-500/5" },
   { slug: "irregular-verbs", label: "กริยา 3 ช่อง", desc: "460+ V1 / V2 / V3 ครบชุด", color: "border-emerald-500/30 hover:border-emerald-500 bg-emerald-500/5" },
+  { slug: "travel", label: "Travel & Hotel", desc: "100+ ศัพท์ท่องเที่ยว & โรงแรม", color: "border-sky-500/30 hover:border-sky-500 bg-sky-500/5" },
   { slug: "food", label: "Food & Dining", desc: "99 ศัพท์อาหาร & สั่งเมนู", color: "border-rose-500/30 hover:border-rose-500 bg-rose-500/5" },
 ]
 
 export function LandingClient() {
   const [user, setUser] = useState<any>(null)
+  const [stories, setStories] = useState<StoryItem[]>([])
   const [isMenuOpen, setIsMenuOpen] = useState(false)
 
   // Interactive mini-battle demo state
@@ -68,6 +71,9 @@ export function LandingClient() {
   useEffect(() => {
     apiClient.getMe().then((res) => {
       if (res.success && res.data) setUser(res.data)
+    })
+    apiClient.getPublishedStories().then((res) => {
+      if (res.success && res.data) setStories(res.data.slice(0, 3))
     })
   }, [])
 
@@ -240,8 +246,13 @@ export function LandingClient() {
                   </Link>
                 </Button>
                 <Button variant="pill-outline" size="pill-lg" className="px-6 h-13 text-base font-semibold gap-1.5" asChild>
+                  <Link href="/stories">
+                    <BookOpen className="h-4 w-4 text-emerald-500" /> อ่านเรื่องสั้น 2 ภาษา
+                  </Link>
+                </Button>
+                <Button variant="pill-outline" size="pill-lg" className="px-6 h-13 text-base font-semibold gap-1.5" asChild>
                   <Link href="/learn/oxford3000">
-                    <BookOpen className="h-4 w-4" /> คลังศัพท์ 4,900+ คำ
+                    คลังศัพท์ 5,000+ คำ
                   </Link>
                 </Button>
               </div>
@@ -510,6 +521,104 @@ export function LandingClient() {
         </div>
       </section>
 
+      {/* Interactive Stories Showcase */}
+      <section className="py-20">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-12 gap-4">
+            <div className="space-y-2">
+              <Badge variant="outline" className="border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold px-3 py-1">
+                INTERACTIVE STORIES
+              </Badge>
+              <h2 className="text-3xl sm:text-4xl font-black tracking-tight">
+                ฝึกอ่านเรื่องสั้น 2 ภาษา พร้อมแตะดูคำศัพท์
+              </h2>
+              <p className="text-muted-foreground">
+                อ่านเรื่องราวสนุกๆ แปลไทยเทียบประโยค แตะคำศัพท์ไฮไลต์เพื่อฟังเสียงและเพิ่มเข้าคลังส่วนตัวได้ทันที
+              </p>
+            </div>
+            <Button variant="pill-outline" size="pill-sm" className="gap-1.5 self-start sm:self-auto" asChild>
+              <Link href="/stories">
+                ดูเรื่องราวทั้งหมด <ChevronRight className="h-4 w-4" />
+              </Link>
+            </Button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {(stories.length > 0
+              ? stories
+              : [
+                  {
+                    id: "fallback-1",
+                    slug: "a-rainy-morning-in-kyoto",
+                    title: "A Rainy Morning in Kyoto",
+                    title_th: "เช้าวันฝนพรำในเกียวโต",
+                    summary_th: "มิ้นท์เดินเล่นยามเช้าท่ามกลางสายฝนในย่านบ้านไม้เก่าของเกียวโต และได้พบกับร้านน้ำชาเล็กๆ แห่งหนึ่ง",
+                    level: "A2",
+                    category: "travel",
+                    reading_time_minutes: 3,
+                  },
+                  {
+                    id: "fallback-2",
+                    slug: "the-midnight-coffee-shop",
+                    title: "The Midnight Coffee Shop",
+                    title_th: "ร้านกาแฟเที่ยงคืน",
+                    summary_th: "เรื่องราวอบอุ่นใจในร้านกาแฟเล็กๆ ที่เปิดเฉพาะตอนกลางคืนสำหรับคนนอนไม่หลับ",
+                    level: "B1",
+                    category: "daily-life",
+                    reading_time_minutes: 3,
+                  },
+                  {
+                    id: "fallback-3",
+                    slug: "the-missing-boarding-pass",
+                    title: "The Missing Boarding Pass",
+                    title_th: "บัตรขึ้นเครื่องที่หายไป",
+                    summary_th: "พลอยต้องแข่งกับเวลาในสนามบินเพื่อตามหาบัตรขึ้นเครื่องก่อนเที่ยวบินไปโตเกียวจะออก",
+                    level: "B1",
+                    category: "travel",
+                    reading_time_minutes: 3,
+                  },
+                ]
+            ).map((story) => (
+              <Link
+                key={story.id}
+                href={`/stories/${story.slug}`}
+                className="group rounded-3xl border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900/50 p-6 flex flex-col justify-between gap-4 hover:border-emerald-500/50 hover:shadow-xl hover:-translate-y-1 transition-all"
+              >
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Badge variant="outline" className="border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400 font-black text-[11px]">
+                        {story.level}
+                      </Badge>
+                      <Badge variant="secondary" className="text-[11px] capitalize">
+                        {story.category}
+                      </Badge>
+                    </div>
+                    <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                      <Clock className="h-3.5 w-3.5" /> {story.reading_time_minutes} นาที
+                    </span>
+                  </div>
+                  <div>
+                    <h3 className="text-xl font-black group-hover:text-emerald-500 transition-colors line-clamp-1">
+                      {story.title}
+                    </h3>
+                    <p className="text-sm font-semibold text-amber-600 dark:text-amber-400 mt-0.5 line-clamp-1">
+                      {story.title_th}
+                    </p>
+                  </div>
+                  <p className="text-sm text-muted-foreground leading-relaxed line-clamp-3">
+                    {story.summary_th}
+                  </p>
+                </div>
+                <span className="inline-flex items-center gap-1 text-sm font-bold text-emerald-600 dark:text-emerald-400 group-hover:translate-x-1 transition-transform pt-2">
+                  อ่านเรื่องนี้ <ChevronRight className="h-4 w-4" />
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* Support & Final CTA */}
       <section className="py-20">
         <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
@@ -558,8 +667,9 @@ export function LandingClient() {
           <div className="flex flex-wrap justify-center gap-6 text-sm text-muted-foreground">
             <Link href="/learn/oxford3000" className="hover:text-amber-500 transition-colors">Oxford 3000</Link>
             <Link href="/learn/toeic" className="hover:text-amber-500 transition-colors">TOEIC</Link>
+            <Link href="/learn/travel" className="hover:text-amber-500 transition-colors">Travel & Hotel</Link>
             <Link href="/learn/business" className="hover:text-amber-500 transition-colors">Business</Link>
-            <Link href="/learn/irregular-verbs" className="hover:text-amber-500 transition-colors">กริยา 3 ช่อง</Link>
+            <Link href="/stories" className="hover:text-emerald-500 transition-colors">Stories</Link>
             <Link href="/games" className="hover:text-amber-500 transition-colors">Games</Link>
             <Link href="/leaderboard" className="hover:text-amber-500 transition-colors">Leaderboard</Link>
             <Link href="/donate" className="hover:text-rose-500 transition-colors">Support</Link>

@@ -15,7 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Flame, Trophy, Sparkles, Lock, Settings2, Brain, Loader2 } from "lucide-react"
+import { Flame, Trophy, Sparkles, Lock, Settings2, Brain, Loader2, Gamepad2, BookOpen } from "lucide-react"
 import { useAlert } from "@/components/alert-provider"
 import { PushNotificationSetting } from "@/components/push-notification-button"
 
@@ -146,9 +146,28 @@ export function PlayerProfileCard() {
 
           {/* Right: Quick Action Buttons */}
           <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <Button variant="pill-outline" size="pill-sm" className="gap-1.5" onClick={() => setOpenModal(true)}>
-              <Settings2 className="h-4 w-4" />
-              <span>ตั้งค่า</span>
+            <Button variant="pill-chart-4" size="pill-sm" className="gap-1.5 font-bold shadow-sm shadow-amber-500/20" asChild>
+              <Link href="/games">
+                <Gamepad2 className="h-4 w-4" />
+                <span>เล่นเกม</span>
+              </Link>
+            </Button>
+            <Button
+              variant="pill-outline"
+              size="pill-sm"
+              className="gap-1.5 font-bold border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20"
+              asChild
+            >
+              <Link href="/stories">
+                <BookOpen className="h-4 w-4" />
+                <span>อ่านเรื่องราว</span>
+              </Link>
+            </Button>
+            <Button variant="pill-outline" size="pill-sm" className="gap-1.5 text-rose-600 dark:text-rose-400 border-rose-500/30" asChild>
+              <Link href="/games/review">
+                <Brain className="h-4 w-4" />
+                <span>ทบทวนคำผิด</span>
+              </Link>
             </Button>
             <Button variant="pill-outline" size="pill-sm" className="gap-1.5 text-amber-600 dark:text-amber-400" asChild>
               <Link href="/leaderboard">
@@ -156,11 +175,9 @@ export function PlayerProfileCard() {
                 <span>อันดับ</span>
               </Link>
             </Button>
-            <Button variant="pill-chart-4" size="pill-sm" className="gap-1.5 font-bold" asChild>
-              <Link href="/games/review">
-                <Brain className="h-4 w-4" />
-                <span>ทบทวนคำผิด</span>
-              </Link>
+            <Button variant="pill-outline" size="pill-sm" className="gap-1.5" onClick={() => setOpenModal(true)}>
+              <Settings2 className="h-4 w-4" />
+              <span>ตั้งค่า</span>
             </Button>
           </div>
         </div>
